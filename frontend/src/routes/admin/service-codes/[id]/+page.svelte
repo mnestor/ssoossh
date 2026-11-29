@@ -153,8 +153,10 @@
 			variant="error"
 			title="Could not load enrollment"
 			onretry={retryable ? retry : undefined}
-			testid="enrollment-error">{loadError}</Alert
+			testid="enrollment-error"
 		>
+			{loadError}
+		</Alert>
 	{:else if !hasLoaded}
 		<LoadingBlock
 			shape="lines"

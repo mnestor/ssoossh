@@ -168,8 +168,10 @@
 				<a
 					href={resolve('/admin/nss/accounts/[uid]', { uid: String(gid) })}
 					class="text-accent hover:underline"
-					data-testid="nss-group-missing-account">account with uid {gid}</a
-				>.
+					data-testid="nss-group-missing-account"
+				>
+					account with uid {gid}
+				</a>.
 			{/if}
 		</Alert>
 	{:else if loadError}
@@ -177,8 +179,10 @@
 			variant="error"
 			title="Could not load this stored group"
 			onretry={retry}
-			testid="nss-group-error">{loadError}</Alert
+			testid="nss-group-error"
 		>
+			{loadError}
+		</Alert>
 	{:else if !hasLoaded || !group}
 		<LoadingBlock shape="lines" count={6} label="Loading this group…" testid="nss-group-loading" />
 	{:else}
@@ -188,8 +192,10 @@
 					<NSSStateBadge state={group.state} testid="nss-group-state" />
 					<span
 						class="font-mono text-lg font-semibold break-all text-ink"
-						data-testid="nss-group-name">{group.name}</span
+						data-testid="nss-group-name"
 					>
+						{group.name}
+					</span>
 					<span class="text-sm text-ink-muted" data-testid="nss-group-numbers">
 						gid <span class="font-mono text-ink">{group.gid}</span>
 					</span>
@@ -221,9 +227,9 @@
 					<DetailRow label="Name" mono>{served.name}</DetailRow>
 					<DetailRow label="GID" mono>{served.gid}</DetailRow>
 					<DetailRow label="Member names">
-						<span class="tabular-nums" data-testid="nss-group-served-count"
-							>{served.member_count}</span
-						>
+						<span class="tabular-nums" data-testid="nss-group-served-count">
+							{served.member_count}
+						</span>
 					</DetailRow>
 				</dl>
 				{#if served.members_truncated}
@@ -249,9 +255,9 @@
 					{#if group.dn}
 						<span class="font-mono">{group.dn}</span>
 					{:else}
-						<span class="text-ink-muted" data-testid="nss-group-no-dn"
-							>None: another entry took this DN, so the row is matched by its directory id alone</span
-						>
+						<span class="text-ink-muted" data-testid="nss-group-no-dn">
+							None: another entry took this DN, so the row is matched by its directory id alone
+						</span>
 					{/if}
 				</DetailRow>
 				<DetailRow label="Directory id">
@@ -292,8 +298,10 @@
 					variant="error"
 					title="Could not load the members"
 					onretry={retryMembers}
-					testid="nss-group-members-error">{membersError}</Alert
+					testid="nss-group-members-error"
 				>
+					{membersError}
+				</Alert>
 			{:else if !membersLoaded}
 				<LoadingBlock shape="table" count={4} testid="nss-group-members-loading" />
 			{:else if members.length === 0}
@@ -321,18 +329,22 @@
 												<a
 													href={resolve('/admin/nss/accounts/[uid]', { uid: String(member.uid) })}
 													class="font-mono text-accent hover:underline"
-													data-testid="nss-group-member-link">{member.name}</a
+													data-testid="nss-group-member-link"
 												>
+													{member.name}
+												</a>
 											{:else}
-												<span class="text-ink-muted" data-testid="nss-group-member-unstored"
-													>No stored account, so never served</span
-												>
+												<span class="text-ink-muted" data-testid="nss-group-member-unstored">
+													No stored account, so never served
+												</span>
 											{/if}
 										</td>
 										<td>
 											{#if member.state}<NSSStateBadge state={member.state} />{:else}<span
-													class="text-ink-muted">—</span
-												>{/if}
+													class="text-ink-muted"
+												>
+													—
+												</span>{/if}
 										</td>
 										<td class="whitespace-nowrap" data-testid="nss-group-member-added">
 											<NSSMembershipAdded at={member.added_at} />

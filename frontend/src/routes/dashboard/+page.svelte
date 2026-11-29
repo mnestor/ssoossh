@@ -115,8 +115,10 @@
 				<a
 					href={resolve('console')}
 					class="inline-flex min-h-target items-center text-dense font-medium text-accent hover:underline"
-					data-testid="dashboard-empty-console">Enter a console code</a
+					data-testid="dashboard-empty-console"
 				>
+					Enter a console code
+				</a>
 			{/snippet}
 			Run <code class="font-mono">ssoossh login</code> to request a certificate, or log in at a machine's
 			console and enter the code it shows. Each one appears here as soon as it is issued.

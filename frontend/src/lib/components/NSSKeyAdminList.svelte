@@ -393,8 +393,10 @@
 			variant="error"
 			title="Could not load the NSS keys"
 			onretry={retry}
-			testid="nss-admin-keys-error">{loadError}</Alert
+			testid="nss-admin-keys-error"
 		>
+			{loadError}
+		</Alert>
 	{:else if !hasLoaded || (isLoading && rows.length === 0)}
 		<LoadingBlock shape="table" count={6} testid="nss-admin-keys-loading" />
 	{:else if rows.length === 0 && addressMode && addressSearch}
@@ -463,8 +465,10 @@
 								<a
 									href={rowHref(key.id)}
 									class="inline-flex min-h-target items-center font-mono font-medium text-accent hover:underline"
-									data-testid="nss-admin-keys-link">{key.name}</a
+									data-testid="nss-admin-keys-link"
 								>
+									{key.name}
+								</a>
 								<!-- eslint-enable svelte/no-navigation-without-resolve -->
 								<div class="font-mono text-xs text-ink-muted">
 									{key.group_name || 'no group'}

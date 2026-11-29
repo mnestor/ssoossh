@@ -34,8 +34,10 @@
 			<a
 				class="inline-flex min-h-target items-center text-accent hover:underline"
 				href={resolve('dashboard')}
-				data-testid="{testid}-dashboard">Back to the dashboard</a
+				data-testid="{testid}-dashboard"
 			>
+				Back to the dashboard
+			</a>
 		</p>
 	</div>
 </PageShell>

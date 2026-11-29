@@ -218,8 +218,10 @@
 			variant="error"
 			title="Could not load the NSS keys"
 			onretry={retry}
-			testid="nss-keys-error">{loadError}</Alert
+			testid="nss-keys-error"
 		>
+			{loadError}
+		</Alert>
 	{:else if !hasLoaded}
 		<LoadingBlock shape="table" count={4} label="Loading the NSS keys…" testid="nss-keys-loading" />
 	{:else if list && keys.length === 0}
@@ -246,8 +248,9 @@
 					<a
 						href={resolve('/nss-keys/new')}
 						class="inline-flex min-h-target items-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover"
-						>New key</a
 					>
+						New key
+					</a>
 				{/if}
 			{/snippet}
 		</EmptyState>
@@ -265,9 +268,9 @@
 					<!-- Laid out like the status group beside it: the name inline from
 					     `sm` up, above the field below it. -->
 					<label class="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
-						<span class="text-xs font-semibold text-ink-muted"
-							>Group<span class="max-sm:hidden">:</span></span
-						>
+						<span class="text-xs font-semibold text-ink-muted">
+							Group<span class="max-sm:hidden">:</span>
+						</span>
 						<select
 							bind:value={groupFilter}
 							data-testid="nss-keys-group-filter"
@@ -344,8 +347,10 @@
 										<a
 											href={keyHref(key.id)}
 											class="inline-flex min-h-target items-center font-medium text-accent hover:underline"
-											data-testid="nss-key-link">{key.name}</a
+											data-testid="nss-key-link"
 										>
+											{key.name}
+										</a>
 										<!-- eslint-enable svelte/no-navigation-without-resolve -->
 										<div class="font-mono text-xs text-ink-muted">{key.id}</div>
 										<!-- Below `sm` the status column folds in here, so the

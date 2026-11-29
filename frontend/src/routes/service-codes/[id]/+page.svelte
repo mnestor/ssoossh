@@ -106,10 +106,9 @@
 	}
 </script>
 
-<svelte:head
-	><title>{enrollment?.key_id ? `${enrollment.key_id} · ` : ''}Service code · ssoossh</title
-	></svelte:head
->
+<svelte:head>
+	<title>{enrollment?.key_id ? `${enrollment.key_id} · ` : ''}Service code · ssoossh</title>
+</svelte:head>
 
 <PageShell width="wide">
 	<!-- A visible heading, where there used to be an sr-only one. The page
@@ -152,8 +151,10 @@
 			variant="error"
 			title="Could not load this service code"
 			onretry={retry}
-			testid="service-code-error">{loadError}</Alert
+			testid="service-code-error"
 		>
+			{loadError}
+		</Alert>
 	{:else if !hasLoaded}
 		<LoadingBlock
 			shape="lines"

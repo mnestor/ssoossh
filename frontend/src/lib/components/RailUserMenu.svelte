@@ -148,9 +148,9 @@
 						{#if fullName}
 							<span class="block truncate text-dense font-semibold">{fullName}</span>
 						{/if}
-						<span class="block truncate text-xs {onAccount ? 'text-accent' : 'text-ink-muted'}"
-							>{identity}</span
-						>
+						<span class="block truncate text-xs {onAccount ? 'text-accent' : 'text-ink-muted'}">
+							{identity}
+						</span>
 					</span>
 				</a>
 			</div>
