@@ -31,7 +31,7 @@ decides how hard those gates should be.
 
 ### semgrep (static analysis of the frontend)
 
-- **Tool:** the `semgrep/semgrep:1.187.0` image, pinned in both the workflow
+- **Tool:** the `semgrep/semgrep:1.186.0` image, pinned in both the workflow
   and `scripts/semgrep.sh`.
 - **Invocation:**
   `semgrep scan --error --metrics=off --config p/typescript --config p/javascript frontend/src`

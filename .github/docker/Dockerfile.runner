@@ -41,7 +41,7 @@ ARG QUILL_VERSION=0.7.1
 # with a typecheck error, so bump the two together.
 ARG GOLANGCI_LINT_VERSION=2.15.0
 ARG GOVULNCHECK_VERSION=v1.10.0
-ARG REDOCLY_VERSION=2.84.0
+ARG REDOCLY_VERSION=2.82.0
 ARG GOTESTSUM_VERSION=v1.13.0
 ARG ACTIONLINT_VERSION=v1.7.12
 # Must be >= the `go` directive in go.mod, and should track the same pin as
