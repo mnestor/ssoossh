@@ -41,7 +41,7 @@
 # so a base image change is a reviewed commit and the release that follows
 # it carries the fix. Keep the tag in the line: Dependabot resolves the new
 # digest from it.
-FROM gcr.io/distroless/static-debian13:nonroot@sha256:aafe993665bf6200db38a02c11a9351e782a84b6a45e7f33b6695638c88e3931
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 ARG TARGETARCH
 COPY linux/$TARGETARCH/ssoosshd /usr/local/sbin/ssoosshd
 # Reference copies of the mail notification templates the binary embeds, so
