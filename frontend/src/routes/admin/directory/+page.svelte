@@ -265,8 +265,10 @@
 				<a
 					href={resolve('/nss-keys')}
 					class="text-accent hover:underline"
-					data-testid="directory-nss-keys-link">NSS keys</a
-				> page.
+					data-testid="directory-nss-keys-link"
+				>
+					NSS keys
+				</a> page.
 			{/if}
 		{/snippet}
 	</PageHeading>
@@ -364,19 +366,24 @@
 									'failed',
 									lastRun
 								)}"
-								data-testid="ldap-count-failed">{lastRun.failed} failed</span
+								data-testid="ldap-count-failed"
 							>
+								{lastRun.failed} failed
+							</span>
 							<span
 								class="rounded border border-border-subtle px-1.5 py-0.5 font-mono text-xs text-ink {countTone(
 									'disabled',
 									lastRun
 								)}"
 								data-testid="ldap-count-disabled"
-								>{lastRun.disabled} {lastRun.dry_run ? 'would disable' : 'disabled'}</span
 							>
-							<MonoChip
-								>{lastRun.reenabled} {lastRun.dry_run ? 'would re-enable' : 're-enabled'}</MonoChip
-							>
+								{lastRun.disabled}
+								{lastRun.dry_run ? 'would disable' : 'disabled'}
+							</span>
+							<MonoChip>
+								{lastRun.reenabled}
+								{lastRun.dry_run ? 'would re-enable' : 're-enabled'}
+							</MonoChip>
 						</div>
 
 						{#if lastRun.error}
@@ -399,8 +406,10 @@
 						<button
 							type="button"
 							class="inline-flex min-h-target items-center font-medium text-accent hover:underline"
-							onclick={refreshStatus}>Try again</button
+							onclick={refreshStatus}
 						>
+							Try again
+						</button>
 					</p>
 				{/if}
 
@@ -689,9 +698,9 @@
 								<p class="mt-1 text-dense text-ink-muted" data-testid="ldap-probe-identifier">
 									{#if probeResult.id_attribute}
 										Anchored on <code>{probeResult.id_attribute}</code> =
-										<code class="break-all"
-											>{probeResult.directory_id || 'absent on this entry'}</code
-										>
+										<code class="break-all">
+											{probeResult.directory_id || 'absent on this entry'}
+										</code>
 									{:else}
 										<code>ldap.id_attribute</code> is unset, so this entry is re-read by DN and then
 										by <code>ldap.user_filter</code>. Both move when someone is renamed or moved
@@ -738,9 +747,9 @@
 											<span class="flex flex-wrap items-baseline gap-x-2">
 												<span class="font-mono break-all">{attr.name}</span>
 												{#if attr.configured}
-													<span class="text-xs text-ink-muted" data-testid="ldap-attr-mapped"
-														>mapped</span
-													>
+													<span class="text-xs text-ink-muted" data-testid="ldap-attr-mapped">
+														mapped
+													</span>
 												{/if}
 											</span>
 											<span class="flex flex-col gap-0.5 font-mono break-all">
@@ -748,9 +757,9 @@
 													<span>{value}</span>
 												{/each}
 												{#if attr.truncated_values}
-													<span class="text-ink-muted"
-														>…{attr.truncated_values} more value(s) not shown</span
-													>
+													<span class="text-ink-muted">
+														…{attr.truncated_values} more value(s) not shown
+													</span>
 												{/if}
 											</span>
 										</div>
@@ -767,8 +776,8 @@
 													{field.attribute_values?.length ?? 0} value(s)
 													{#if !field.attribute_present}
 														<span class="text-trimmed">
-															· not present on the entry, which usually means a typo</span
-														>
+															· not present on the entry, which usually means a typo
+														</span>
 													{/if}
 												</p>
 											{/if}

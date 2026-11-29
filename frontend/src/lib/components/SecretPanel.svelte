@@ -128,9 +128,9 @@
 	>
 		<div class="flex max-w-[70ch] flex-col gap-5">
 			<Alert variant="warning" title="Store the secret now" testid="{testid}-warning">
-				<span id="{testid}-warning-text"
-					>It cannot be shown again. If it is lost, rotate the key and update every host.</span
-				>
+				<span id="{testid}-warning-text">
+					It cannot be shown again. If it is lost, rotate the key and update every host.
+				</span>
 			</Alert>
 
 			<div class="flex flex-col gap-2">
@@ -155,8 +155,10 @@
 							<dd class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
 								<span
 									class="min-w-0 font-mono text-dense break-all text-ink select-all"
-									data-testid="{testid}-{item.id}">{item.value}</span
+									data-testid="{testid}-{item.id}"
 								>
+									{item.value}
+								</span>
 								{@render copyButton(item.id, item.label, item.value)}
 							</dd>
 						</div>

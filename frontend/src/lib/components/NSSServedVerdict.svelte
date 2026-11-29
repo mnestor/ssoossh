@@ -39,8 +39,10 @@
 	{#if served}
 		<span
 			class="rounded bg-granted-surface px-2.5 py-1 text-xs font-semibold text-granted"
-			data-testid={testid ? `${testid}-word` : undefined}>Served</span
+			data-testid={testid ? `${testid}-word` : undefined}
 		>
+			Served
+		</span>
 		<span class="text-ink">
 			Hosts that look up this {kind} get the record below.
 			{#if servedNote}<ConfigProse text={servedNote} />{/if}
@@ -48,8 +50,10 @@
 	{:else}
 		<span
 			class="rounded bg-danger-surface px-2.5 py-1 text-xs font-semibold text-danger"
-			data-testid={testid ? `${testid}-word` : undefined}>Not served</span
+			data-testid={testid ? `${testid}-word` : undefined}
 		>
+			Not served
+		</span>
 		<span class="text-ink" data-testid={testid ? `${testid}-reason` : undefined}>
 			<ConfigProse text={notServedReason(reason, kind, withheldReason)} />
 			Hosts that look it up get nothing.

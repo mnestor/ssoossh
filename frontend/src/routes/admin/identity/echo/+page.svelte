@@ -122,8 +122,10 @@
 			{#if failureDetail}
 				<span
 					class="mt-2 block font-mono text-dense wrap-anywhere"
-					data-testid="echo-failure-detail">{failureDetail}</span
+					data-testid="echo-failure-detail"
 				>
+					{failureDetail}
+				</span>
 			{/if}
 		</Alert>
 	{/if}

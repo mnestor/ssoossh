@@ -158,8 +158,9 @@
 										onclick={(e) => followSource(e, value)}
 										class="text-accent underline hover:text-accent-hover"
 										data-testid="audit-source-link"
-										>{value}<span class="sr-only">, show only events from this address</span></a
 									>
+										{value}<span class="sr-only">, show only events from this address</span>
+									</a>
 									<!-- eslint-enable svelte/no-navigation-without-resolve -->
 								</dd>
 							{:else}

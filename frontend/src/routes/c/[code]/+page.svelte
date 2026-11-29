@@ -115,8 +115,10 @@
 					<a
 						class="inline-flex min-h-target items-center text-accent underline"
 						href={resolve('console')}
-						data-testid="console-link-type-instead">Type the code instead</a
+						data-testid="console-link-type-instead"
 					>
+						Type the code instead
+					</a>
 				</p>
 			{/if}
 		</div>
@@ -134,9 +136,9 @@
 					     mail client handoff against. -->
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 					Tell
-					<a class="font-medium text-accent hover:underline" href="mailto:{supportEmail}"
-						>{supportLabel}</a
-					>.
+					<a class="font-medium text-accent hover:underline" href="mailto:{supportEmail}">
+						{supportLabel}
+					</a>.
 				{:else}
 					Tell your administrator.
 				{/if}
@@ -144,8 +146,10 @@
 			<p class="mt-3 text-sm">
 				<a
 					class="inline-flex min-h-target items-center font-medium text-accent hover:underline"
-					href={resolve('dashboard')}>Go to your dashboard</a
+					href={resolve('dashboard')}
 				>
+					Go to your dashboard
+				</a>
 			</p>
 		</div>
 	{:else if !confirmed}

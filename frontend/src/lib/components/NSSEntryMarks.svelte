@@ -60,16 +60,16 @@
 		<dl class="mt-3 flex flex-col divide-y divide-border-subtle">
 			{#if dirDisabled}
 				<DetailRow label="Directory flag">
-					<span data-testid="nss-marks-dir-disabled"
-						>Disabled in the directory (<code>nss.disabled_filter</code>)</span
-					>
+					<span data-testid="nss-marks-dir-disabled">
+						Disabled in the directory (<code>nss.disabled_filter</code>)
+					</span>
 				</DetailRow>
 			{/if}
 			{#if personDisabledAt}
 				<DetailRow label="Person disabled">
-					<span data-testid="nss-marks-person-disabled"
-						>The linked person was disabled at {formatDateTime(personDisabledAt)}</span
-					>
+					<span data-testid="nss-marks-person-disabled">
+						The linked person was disabled at {formatDateTime(personDisabledAt)}
+					</span>
 				</DetailRow>
 			{/if}
 			{#if missingSince}
@@ -87,9 +87,9 @@
 					<span class="flex flex-col gap-1" data-testid="nss-marks-withheld">
 						{#if withheldAt}<span>Since {formatDateTime(withheldAt)}</span>{/if}
 						{#if withheldReason}<span>{withheldReason}</span>{/if}
-						<span class="text-ink-muted"
-							><NSSDirectoryRef section="collisions" testid="nss-marks-collisions" /></span
-						>
+						<span class="text-ink-muted">
+							<NSSDirectoryRef section="collisions" testid="nss-marks-collisions" />
+						</span>
 					</span>
 				</DetailRow>
 			{/if}
@@ -97,21 +97,21 @@
 				<DetailRow label="Pending change">
 					<span class="flex flex-col gap-1" data-testid="nss-marks-pending">
 						{#if pendingUid !== undefined}
-							<span
-								>uid <span class="font-mono">{uid}</span> to
-								<span class="font-mono font-semibold">{pendingUid}</span></span
-							>
+							<span>
+								uid <span class="font-mono">{uid}</span> to
+								<span class="font-mono font-semibold">{pendingUid}</span>
+							</span>
 						{/if}
 						{#if pendingGid !== undefined}
-							<span
-								>gid <span class="font-mono">{gid}</span> to
-								<span class="font-mono font-semibold">{pendingGid}</span></span
-							>
+							<span>
+								gid <span class="font-mono">{gid}</span> to
+								<span class="font-mono font-semibold">{pendingGid}</span>
+							</span>
 						{/if}
 						{#if pendingSince}<span>Seen since {formatDateTime(pendingSince)}</span>{/if}
-						<span class="text-ink-muted"
-							><NSSDirectoryRef section="pending" testid="nss-marks-pending-ref" /></span
-						>
+						<span class="text-ink-muted">
+							<NSSDirectoryRef section="pending" testid="nss-marks-pending-ref" />
+						</span>
 					</span>
 				</DetailRow>
 			{/if}

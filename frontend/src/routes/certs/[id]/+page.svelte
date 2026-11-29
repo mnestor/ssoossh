@@ -276,9 +276,9 @@
 	</PageHeading>
 
 	{#if loadError}
-		<Alert variant="error" title="Could not load certificate" onretry={retry} testid="cert-error"
-			>{loadError}</Alert
-		>
+		<Alert variant="error" title="Could not load certificate" onretry={retry} testid="cert-error">
+			{loadError}
+		</Alert>
 	{:else if isAccessDenied}
 		<div data-testid="access-denied">
 			<!-- One answer for "not found" and "not yours": the server returns
@@ -310,9 +310,9 @@
 				<!-- Which certificate, and whether it still works: the two
 				     things the row it was opened from led with. -->
 				{#if subject}
-					<span class="font-mono text-dense break-all text-ink" data-testid="cert-subject"
-						>{subject}</span
-					>
+					<span class="font-mono text-dense break-all text-ink" data-testid="cert-subject">
+						{subject}
+					</span>
 				{/if}
 				<span
 					class="inline-flex flex-shrink-0 items-center gap-1.5 rounded px-2.5 py-1 text-xs font-semibold {expired
@@ -448,9 +448,9 @@
 						     window gives what is left of it. -->
 						<DetailRow label={decision === 'denied' ? 'Denied by' : 'Approved by'} icon="user">
 							<span data-testid="cert-decided-by">
-								{decidedBy}{#if decidedAt && !simplified}<span class="text-ink-muted"
-										>{decidedAt}</span
-									>{/if}
+								{decidedBy}{#if decidedAt && !simplified}<span class="text-ink-muted">
+										{decidedAt}
+									</span>{/if}
 							</span>
 						</DetailRow>
 						{#if cert.decided_source_ip && !simplified}
@@ -495,10 +495,10 @@
 											</span>
 										{/if}
 										{#if decidedGrantedOptions.force_command}
-											<MonoChip
-												>force-command <span class="text-ink-muted">=</span>
-												{decidedGrantedOptions.force_command}</MonoChip
-											>
+											<MonoChip>
+												force-command <span class="text-ink-muted">=</span>
+												{decidedGrantedOptions.force_command}
+											</MonoChip>
 										{/if}
 										{#each decidedGrantedOptions.source_addresses ?? [] as address, index (index)}
 											<MonoChip>{address}</MonoChip>
@@ -533,19 +533,19 @@
 								     longer mono: they are a length of time now, not a
 								     token to copy. -->
 								<DetailRow label="Ceiling">
-									<span data-testid="policy-ceiling"
-										>{formatGoDuration(policyExplanation.ceiling)}</span
-									>
+									<span data-testid="policy-ceiling">
+										{formatGoDuration(policyExplanation.ceiling)}
+									</span>
 								</DetailRow>
 								<DetailRow label="Effective duration">
-									<span data-testid="policy-effective-duration"
-										>{formatGoDuration(policyExplanation.effective_duration)}</span
-									>
+									<span data-testid="policy-effective-duration">
+										{formatGoDuration(policyExplanation.effective_duration)}
+									</span>
 								</DetailRow>
 								{#if policyExplanation.source_rule}
-									<DetailRow label="Source rule" mono
-										>{policyExplanation.source_rule.cidr}</DetailRow
-									>
+									<DetailRow label="Source rule" mono>
+										{policyExplanation.source_rule.cidr}
+									</DetailRow>
 								{/if}
 							</dl>
 						</div>

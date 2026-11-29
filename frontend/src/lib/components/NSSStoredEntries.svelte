@@ -69,8 +69,10 @@
 			variant="error"
 			title="Could not count the stored entries"
 			onretry={retry}
-			testid="nss-stored-error">{error}</Alert
+			testid="nss-stored-error"
 		>
+			{error}
+		</Alert>
 	{:else if !counts}
 		<LoadingBlock shape="lines" count={1} testid="nss-stored-loading" />
 	{:else}
@@ -78,14 +80,18 @@
 			<a
 				href={resolve('/admin/nss/accounts')}
 				class="text-accent tabular-nums hover:underline"
-				data-testid="nss-stored-accounts-link">{plural(counts.accounts, 'stored account')}</a
+				data-testid="nss-stored-accounts-link"
 			>
+				{plural(counts.accounts, 'stored account')}
+			</a>
 			and
 			<a
 				href={resolve('/admin/nss/groups')}
 				class="text-accent tabular-nums hover:underline"
-				data-testid="nss-stored-groups-link">{plural(counts.groups, 'stored group')}</a
-			>.
+				data-testid="nss-stored-groups-link"
+			>
+				{plural(counts.groups, 'stored group')}
+			</a>.
 		</p>
 	{/if}
 </PageSection>

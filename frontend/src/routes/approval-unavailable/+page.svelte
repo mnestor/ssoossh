@@ -29,8 +29,10 @@
 		<a
 			href={resolve('dashboard')}
 			class="inline-flex min-h-target items-center text-dense font-medium text-accent hover:underline"
-			data-testid="claim-dashboard">{label}</a
+			data-testid="claim-dashboard"
 		>
+			{label}
+		</a>
 	</div>
 {/snippet}
 
@@ -79,9 +81,9 @@
 						     mail client handoff against. -->
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 						Tell
-						<a class="font-medium text-accent hover:underline" href="mailto:{supportEmail}"
-							>{supportLabel}</a
-						>.
+						<a class="font-medium text-accent hover:underline" href="mailto:{supportEmail}">
+							{supportLabel}
+						</a>.
 					{:else}
 						Tell your administrator.
 					{/if}

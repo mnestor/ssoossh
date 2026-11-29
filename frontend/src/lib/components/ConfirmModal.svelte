@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import { scale } from 'svelte/transition';
 	import { easeEnter, easeExit, enterMs, exitMs } from '#lib/motion.js';
 	import Alert from './Alert.svelte';
@@ -133,14 +133,27 @@
 	// Read before showModal() rather than after, because showModal() moves
 	// the caret into the dialog and `document.activeElement` would then be
 	// the dialog itself.
+	//
+	// The caret is placed after tick(), not in the teardown itself. A caller
+	// renders the confirm's result in the same update that unmounts the
+	// dialog, and Svelte may run this teardown before that result is in the
+	// DOM (it does from 5.58.1), so a `returnFocus` asked at once finds no
+	// target and the caret is lost. If something else has taken the caret by
+	// then, such as a second dialog, it is left where it is.
 	$effect(() => {
 		const opener = document.activeElement;
-		dialogEl?.showModal();
+		const dialog = dialogEl;
+		dialog?.showModal();
 		return () => {
-			if (returnFocus?.()) return;
-			if (opener instanceof HTMLElement && opener.isConnected) {
-				opener.focus();
-			}
+			void tick().then(() => {
+				const active = document.activeElement;
+				const lost = !active || active === document.body || dialog?.contains(active);
+				if (!lost && active !== opener) return;
+				if (returnFocus?.()) return;
+				if (opener instanceof HTMLElement && opener.isConnected) {
+					opener.focus();
+				}
+			});
 		};
 	});
 

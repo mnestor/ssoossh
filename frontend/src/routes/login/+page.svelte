@@ -104,9 +104,9 @@
 			</h1>
 			{#if session.signedIn}
 				<p class="text-sm text-ink-muted">
-					You are already signed in as <strong class="text-ink"
-						>{session.user?.email || session.user?.username}</strong
-					>.
+					You are already signed in as <strong class="text-ink">
+						{session.user?.email || session.user?.username}
+					</strong>.
 				</p>
 			{:else}
 				<p class="text-sm text-ink-muted">
@@ -146,8 +146,10 @@
 						class="inline-flex min-h-target items-center font-medium text-accent hover:underline disabled:opacity-50"
 						disabled={signingOut}
 						onclick={signOutAndRetry}
-						data-testid="login-sign-out">{signingOut ? 'Signing out…' : 'Sign out'}</button
+						data-testid="login-sign-out"
 					>
+						{signingOut ? 'Signing out…' : 'Sign out'}
+					</button>
 				</p>
 				{#if signOutError}
 					<p class="text-xs text-danger" role="alert">{signOutError}</p>
@@ -167,9 +169,9 @@
 				     this app's route tree and has nothing to check a mail client
 				     handoff against. -->
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-				<a class="font-medium text-accent hover:underline" href="mailto:{supportEmail}"
-					>{supportLabel}</a
-				>.
+				<a class="font-medium text-accent hover:underline" href="mailto:{supportEmail}">
+					{supportLabel}
+				</a>.
 			</p>
 		{:else}
 			<p class="text-xs text-ink-muted">Trouble signing in? Contact your administrator.</p>

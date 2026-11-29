@@ -317,8 +317,10 @@
 			variant="error"
 			title="Could not load the rotation report"
 			onretry={retry}
-			testid="rotation-error">{loadError}</Alert
+			testid="rotation-error"
 		>
+			{loadError}
+		</Alert>
 	{:else if !hasLoaded || !report}
 		<LoadingBlock
 			shape="lines"
@@ -337,8 +339,9 @@
 				<a
 					href={keyHref}
 					class="inline-flex min-h-target items-center text-sm text-accent hover:underline"
-					>Open the key</a
 				>
+					Open the key
+				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{/snippet}
 		</EmptyState>
@@ -460,9 +463,9 @@
 									{#each rows as row (row.source_ip)}
 										<tr data-testid="rotation-row">
 											<td class="font-mono">{row.source_ip}</td>
-											<td class="whitespace-nowrap text-ink-muted"
-												>{formatDateTime(row.first_seen)}</td
-											>
+											<td class="whitespace-nowrap text-ink-muted">
+												{formatDateTime(row.first_seen)}
+											</td>
 											<td class="whitespace-nowrap">{formatDateTime(row.last_seen)}</td>
 											<td class="text-right">{row.lookups.toLocaleString()}</td>
 											<td class="whitespace-nowrap">Generation {row.last_generation}</td>
