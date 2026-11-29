@@ -23,6 +23,16 @@
     title: "Renovate: CI tool pins",
   },
 
+  // An author no person commits with: Renovate tells its own commits from
+  // someone's edits on its branch by this address, and without one it falls
+  // back to an address that belongs to Mend's hosted bot. `.invalid` is a
+  // reserved domain, so the address can never be anybody's mailbox.
+  gitAuthor: "ssoossh-renovate <renovate@ssoossh.invalid>",
+
+  // Dependabot opens the security updates here, and the token has no access
+  // to the repository's vulnerability alerts.
+  vulnerabilityAlerts: { enabled: false },
+
   labels: ["dependencies"],
   semanticCommits: "enabled",
   semanticCommitType: "chore",
