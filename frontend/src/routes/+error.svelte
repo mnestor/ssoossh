@@ -74,15 +74,17 @@
 		</PageHeading>
 		<p class="mt-4 flex flex-wrap items-center gap-3 text-sm">
 			{#if canReload}
-				<Button variant="ghost" onclick={() => location.reload()} testid="error-reload"
-					>Reload</Button
-				>
+				<Button variant="ghost" onclick={() => location.reload()} testid="error-reload">
+					Reload
+				</Button>
 			{/if}
 			<a
 				class="inline-flex min-h-target items-center text-accent hover:underline"
 				href={resolve('dashboard')}
-				data-testid="error-dashboard">Back to the dashboard</a
+				data-testid="error-dashboard"
 			>
+				Back to the dashboard
+			</a>
 		</p>
 	</div>
 </PageShell>

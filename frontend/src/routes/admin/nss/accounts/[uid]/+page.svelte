@@ -96,9 +96,9 @@
 	}
 </script>
 
-<svelte:head
-	><title>{account ? `${account.name} · ` : ''}Stored account · ssoossh</title></svelte:head
->
+<svelte:head>
+	<title>{account ? `${account.name} · ` : ''}Stored account · ssoossh</title>
+</svelte:head>
 
 <PageShell width="wide">
 	<PageHeading
@@ -127,8 +127,10 @@
 			variant="error"
 			title="Could not load this stored account"
 			onretry={retry}
-			testid="nss-account-error">{loadError}</Alert
+			testid="nss-account-error"
 		>
+			{loadError}
+		</Alert>
 	{:else if !hasLoaded || !account}
 		<LoadingBlock
 			shape="lines"
@@ -145,8 +147,10 @@
 					<NSSStateBadge state={account.state} testid="nss-account-state" />
 					<span
 						class="font-mono text-lg font-semibold break-all text-ink"
-						data-testid="nss-account-name">{account.name}</span
+						data-testid="nss-account-name"
 					>
+						{account.name}
+					</span>
 					<span class="text-sm text-ink-muted" data-testid="nss-account-numbers">
 						uid <span class="font-mono text-ink">{account.uid}</span>,
 						{#if account.gid === undefined}no gid{:else}gid
@@ -194,10 +198,13 @@
 										<a
 											href={resolve('/admin/nss/groups/[gid]', { gid: String(group.gid) })}
 											class="font-mono text-accent hover:underline"
-											data-testid="nss-account-served-group">{group.name}</a
+											data-testid="nss-account-served-group"
 										>
-										<span class="text-ink-muted">({group.gid}{index === 0 ? ', primary' : ''})</span
-										>
+											{group.name}
+										</a>
+										<span class="text-ink-muted">
+											({group.gid}{index === 0 ? ', primary' : ''})
+										</span>
 									</span>
 								{/each}
 							</span>
@@ -227,9 +234,9 @@
 					{#if account.dn}
 						<span class="font-mono">{account.dn}</span>
 					{:else}
-						<span class="text-ink-muted" data-testid="nss-account-no-dn"
-							>None: another entry took this DN, so the row is matched by its directory id alone</span
-						>
+						<span class="text-ink-muted" data-testid="nss-account-no-dn">
+							None: another entry took this DN, so the row is matched by its directory id alone
+						</span>
 					{/if}
 				</DetailRow>
 				<DetailRow label="Directory id">
@@ -241,10 +248,10 @@
 				</DetailRow>
 				<DetailRow label="Stored GID">
 					{#if account.gid === undefined}
-						<span class="text-ink-muted" data-testid="nss-account-no-gid"
-							>None: the entry has no gid attribute, which only <code>nss.auto_private_groups</code> true
-							accepts</span
-						>
+						<span class="text-ink-muted" data-testid="nss-account-no-gid">
+							None: the entry has no gid attribute, which only <code>nss.auto_private_groups</code> true
+							accepts
+						</span>
 					{:else}
 						<span class="font-mono">{account.gid}</span>
 						<span class="text-ink-muted">(before <code>nss.auto_private_groups</code>)</span>
@@ -253,18 +260,18 @@
 				<DetailRow label="Home">
 					{#if account.home}<span class="font-mono">{account.home}</span>{:else}<span
 							class="text-ink-muted"
-							><ConfigProse
-								text="Not set in the directory; the nss.default_home fallback applies"
-							/></span
-						>{/if}
+						>
+							<ConfigProse text="Not set in the directory; the nss.default_home fallback applies" />
+						</span>{/if}
 				</DetailRow>
 				<DetailRow label="Shell">
 					{#if account.shell}<span class="font-mono">{account.shell}</span>{:else}<span
 							class="text-ink-muted"
-							><ConfigProse
+						>
+							<ConfigProse
 								text="Not set in the directory; the nss.default_shell fallback applies"
-							/></span
-						>{/if}
+							/>
+						</span>{/if}
 				</DetailRow>
 				<DetailRow label="Gecos">{optional(account.gecos)}</DetailRow>
 				<DetailRow label="Directory disabled">
@@ -277,27 +284,33 @@
 							<a
 								href={resolve('/admin/users/[id]', { id: person.user_id })}
 								class="font-mono text-accent hover:underline"
-								data-testid="nss-account-person-link">{person.username}</a
+								data-testid="nss-account-person-link"
 							>
-							{#if person.display_name}<span class="text-ink-muted">{person.display_name}</span
-								>{/if}
+								{person.username}
+							</a>
+							{#if person.display_name}<span class="text-ink-muted">
+									{person.display_name}
+								</span>{/if}
 							{#if person.disabled_at}
 								<span
 									class="rounded bg-danger-surface px-2 py-0.5 text-xs font-semibold text-danger"
 									data-testid="nss-account-person-disabled"
-									>Disabled {formatDateTime(person.disabled_at)}</span
 								>
+									Disabled {formatDateTime(person.disabled_at)}
+								</span>
 							{:else}
 								<span
 									class="rounded bg-granted-surface px-2 py-0.5 text-xs font-semibold text-granted"
-									data-testid="nss-account-person-active">Active</span
+									data-testid="nss-account-person-active"
 								>
+									Active
+								</span>
 							{/if}
 						</span>
 					{:else}
-						<span class="text-ink-muted" data-testid="nss-account-no-person"
-							>None. Shared and service accounts have none, nor does anyone who has not logged in.</span
-						>
+						<span class="text-ink-muted" data-testid="nss-account-no-person">
+							None. Shared and service accounts have none, nor does anyone who has not logged in.
+						</span>
 					{/if}
 				</DetailRow>
 				<DetailRow label="Created">{formatDateTime(account.created_at)}</DetailRow>
@@ -351,18 +364,22 @@
 											<a
 												href={resolve('/admin/nss/groups/[gid]', { gid: String(membership.gid) })}
 												class="font-mono text-accent hover:underline"
-												data-testid="nss-account-membership-link">{membership.name}</a
+												data-testid="nss-account-membership-link"
 											>
+												{membership.name}
+											</a>
 										{:else}
-											<span class="text-ink-muted" data-testid="nss-account-membership-unstored"
-												>No stored group has this gid</span
-											>
+											<span class="text-ink-muted" data-testid="nss-account-membership-unstored">
+												No stored group has this gid
+											</span>
 										{/if}
 									</td>
 									<td>
 										{#if membership.state}<NSSStateBadge state={membership.state} />{:else}<span
-												class="text-ink-muted">—</span
-											>{/if}
+												class="text-ink-muted"
+											>
+												—
+											</span>{/if}
 									</td>
 									<td class="whitespace-nowrap" data-testid="nss-account-membership-added">
 										<NSSMembershipAdded at={membership.added_at} />

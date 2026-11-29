@@ -119,8 +119,10 @@
 			{#if view.detail}
 				<span
 					class="mt-2 block font-mono text-dense wrap-anywhere"
-					data-testid="echo-failure-detail">{view.detail}</span
+					data-testid="echo-failure-detail"
 				>
+					{view.detail}
+				</span>
 			{/if}
 			<span class="mt-2 block">
 				The link has been used. Run <code>ssoosshd identity echo</code> again for a new one; the command

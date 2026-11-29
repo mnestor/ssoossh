@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 
 import ConfirmModal from './ConfirmModal.svelte';
@@ -71,17 +71,18 @@ describe('ConfirmModal', () => {
 			return opener;
 		}
 
-		it('should put the caret back on the opener', () => {
+		it('should put the caret back on the opener', async () => {
 			const opener = openFrom();
 			const { unmount } = render(ConfirmModal, props(vi.fn()));
 
 			unmount();
+			await tick();
 
 			expect(document.activeElement).toBe(opener);
 			opener.remove();
 		});
 
-		it('should leave the caret where returnFocus placed it', () => {
+		it('should leave the caret where returnFocus placed it', async () => {
 			const opener = openFrom();
 			const result = document.createElement('button');
 			document.body.append(result);
@@ -94,17 +95,58 @@ describe('ConfirmModal', () => {
 			});
 
 			unmount();
+			await tick();
 
 			expect(document.activeElement).toBe(result);
 			opener.remove();
 			result.remove();
 		});
 
-		it('should fall back to the opener when returnFocus places nothing', () => {
+		// The page renders the confirm's result in the same update that
+		// unmounts the dialog, and Svelte may run the dialog's teardown
+		// before that result is in the DOM (it does from 5.58.1).
+		it('should reach a returnFocus target that appears as the dialog leaves', async () => {
+			const opener = openFrom();
+			const result = document.createElement('button');
+			const { unmount } = render(ConfirmModal, {
+				...props(vi.fn()),
+				returnFocus: () => {
+					if (!result.isConnected) return false;
+					result.focus();
+					return true;
+				}
+			});
+
+			unmount();
+			document.body.append(result);
+			await tick();
+
+			expect(document.activeElement).toBe(result);
+			opener.remove();
+			result.remove();
+		});
+
+		it('should leave the caret alone when something else took it meanwhile', async () => {
+			const opener = openFrom();
+			const other = document.createElement('button');
+			document.body.append(other);
+			const { unmount } = render(ConfirmModal, props(vi.fn()));
+
+			unmount();
+			other.focus();
+			await tick();
+
+			expect(document.activeElement).toBe(other);
+			opener.remove();
+			other.remove();
+		});
+
+		it('should fall back to the opener when returnFocus places nothing', async () => {
 			const opener = openFrom();
 			const { unmount } = render(ConfirmModal, { ...props(vi.fn()), returnFocus: () => false });
 
 			unmount();
+			await tick();
 
 			expect(document.activeElement).toBe(opener);
 			opener.remove();

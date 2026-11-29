@@ -290,8 +290,10 @@
 				<a
 					href={entryHref(account, side.number)}
 					class="font-mono text-accent hover:underline"
-					data-testid="collision-{role}-link">{side.name}</a
+					data-testid="collision-{role}-link"
 				>
+					{side.name}
+				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{:else}
 				<span class="font-mono text-ink">{side.name}</span>
@@ -300,13 +302,17 @@
 			{#if side.tombstone}
 				<span
 					class="rounded bg-surface-muted px-1.5 py-0.5 text-xs font-semibold text-ink-muted"
-					data-testid="collision-{role}-tombstone">Tombstone</span
+					data-testid="collision-{role}-tombstone"
 				>
+					Tombstone
+				</span>
 			{:else if !side.stored}
 				<span
 					class="rounded bg-surface-muted px-1.5 py-0.5 text-xs font-semibold text-ink-muted"
-					data-testid="collision-{role}-refused">Not stored</span
+					data-testid="collision-{role}-refused"
 				>
+					Not stored
+				</span>
 			{/if}
 		</span>
 		<span class="font-mono text-xs break-all text-ink-muted">{side.dn}</span>
@@ -326,8 +332,10 @@
 			variant="error"
 			title="Could not load the pending id changes"
 			onretry={retryPending}
-			testid="nss-pending-error">{pendingError}</Alert
+			testid="nss-pending-error"
 		>
+			{pendingError}
+		</Alert>
 	{:else if !pending}
 		<LoadingBlock shape="table" count={2} testid="nss-pending-loading" />
 	{:else if pendingRows.length === 0}
@@ -361,8 +369,10 @@
 										<a
 											href={entryHref(row.kind === 'account', row.number)}
 											class="font-mono text-accent hover:underline"
-											data-testid="nss-pending-link">{row.name}</a
+											data-testid="nss-pending-link"
 										>
+											{row.name}
+										</a>
 										<!-- eslint-enable svelte/no-navigation-without-resolve -->
 										<span class="text-xs text-ink-muted">{row.kind}</span>
 									</span>
@@ -417,8 +427,10 @@
 			variant="error"
 			title="Could not load the collisions"
 			onretry={retryCollisions}
-			testid="nss-collisions-error">{collisionsError}</Alert
+			testid="nss-collisions-error"
 		>
+			{collisionsError}
+		</Alert>
 	{:else if !collisions}
 		<LoadingBlock shape="table" count={2} testid="nss-collisions-loading" />
 	{:else if collisions.length === 0}
@@ -447,9 +459,9 @@
 								{collisionNoun(collision.kind)}
 								<span class="font-mono text-ink">{collision.value}</span>
 							</td>
-							<td
-								>{@render entry(collision.holder, 'holder', isAccountCollision(collision.kind))}</td
-							>
+							<td>
+								{@render entry(collision.holder, 'holder', isAccountCollision(collision.kind))}
+							</td>
 							<td>{@render entry(collision.other, 'other', isAccountCollision(collision.kind))}</td>
 							<td class="whitespace-nowrap" title={formatDateTime(collision.first_seen_at)}>
 								{relativeTime(collision.first_seen_at)}
@@ -468,9 +480,9 @@
 										{/each}
 									</div>
 								{:else}
-									<span class="text-xs text-ink-muted" data-testid="nss-collision-fix"
-										>Fix one entry in the directory</span
-									>
+									<span class="text-xs text-ink-muted" data-testid="nss-collision-fix">
+										Fix one entry in the directory
+									</span>
 								{/if}
 							</td>
 						</tr>

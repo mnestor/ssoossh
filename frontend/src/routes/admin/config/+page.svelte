@@ -170,9 +170,9 @@
 		{#if sections.length === 0}
 			<EmptyState icon="filter-off" title="Nothing matches" testid="config-empty">
 				{#snippet action()}
-					<Button variant="ghost" onclick={clearFilter} testid="config-clear-filter"
-						>Clear filter</Button
-					>
+					<Button variant="ghost" onclick={clearFilter} testid="config-clear-filter">
+						Clear filter
+					</Button>
 				{/snippet}
 				No configuration key or value matches this filter.
 			</EmptyState>
@@ -206,10 +206,11 @@
 											rel="noopener noreferrer"
 											class="inline-flex items-center gap-0.5 hover:text-accent hover:underline"
 											data-testid="config-key-link"
-											>{setting.key}<Icon name="arrow-up-right" size="xs" /><span class="sr-only"
-												>(reference, opens in a new tab)</span
-											></a
 										>
+											{setting.key}<Icon name="arrow-up-right" size="xs" /><span class="sr-only">
+												(reference, opens in a new tab)
+											</span>
+										</a>
 										<!-- eslint-enable svelte/no-navigation-without-resolve -->
 									</dt>
 									<dd class="flex items-baseline gap-2 font-mono text-xs break-all">

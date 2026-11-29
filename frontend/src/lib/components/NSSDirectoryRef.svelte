@@ -42,13 +42,15 @@
 	const capitalised = $derived(target.does.charAt(0).toUpperCase() + target.does.slice(1));
 </script>
 
-{#if admin}<span data-testid={testid}
-		>{capitalised} the
+{#if admin}<span data-testid={testid}>
+		{capitalised} the
 		<a
 			href="{resolve('/admin/directory')}#{target.anchor}"
 			class="text-accent hover:underline"
-			data-testid={testid ? `${testid}-link` : undefined}>{target.label}</a
-		> on the Directory page.</span
-	>{:else}<span data-testid={testid}
-		>An admin can {target.does} the {target.label} on the Directory page.</span
-	>{/if}
+			data-testid={testid ? `${testid}-link` : undefined}
+		>
+			{target.label}
+		</a> on the Directory page.
+	</span>{:else}<span data-testid={testid}>
+		An admin can {target.does} the {target.label} on the Directory page.
+	</span>{/if}

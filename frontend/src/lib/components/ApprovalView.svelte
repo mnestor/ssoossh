@@ -733,9 +733,9 @@
 						     requesting machine said so, and nothing verified it. -->
 						<p class="mb-2 text-xs text-ink-muted" data-testid="client-policy-forbidden">
 							The requesting machine reports that its administrative policy forbids
-							{#each forbiddenByClientPolicy as extension, i (extension)}<code class="font-mono"
-									>{extension}</code
-								>{#if i < forbiddenByClientPolicy.length - 1},
+							{#each forbiddenByClientPolicy as extension, i (extension)}<code class="font-mono">
+									{extension}
+								</code>{#if i < forbiddenByClientPolicy.length - 1},
 								{/if}{/each}. It was not requested for that reason.
 						</p>
 					{/if}
@@ -794,9 +794,11 @@
 					testid="console-remote-host-warning"
 				>
 					The request says it is a console login, but it also reports a remote host (<span
-						class="font-mono">{detail.remote_host}</span
-					>). A console has nobody connecting to it over the network. Treat this as a login you did
-					not start unless you know otherwise.
+						class="font-mono"
+					>
+						{detail.remote_host}
+					</span>). A console has nobody connecting to it over the network. Treat this as a login
+					you did not start unless you know otherwise.
 				</Alert>
 			{/if}
 
@@ -970,17 +972,17 @@
 						</div>
 					{/if}
 					{#if actionError}
-						<Alert variant="error" title="Could not record your decision" testid="action-error"
-							>{actionError}</Alert
-						>
+						<Alert variant="error" title="Could not record your decision" testid="action-error">
+							{actionError}
+						</Alert>
 					{/if}
 					<div
 						class="flex items-start gap-2 rounded-md bg-trimmed-surface px-3 py-2.5 text-dense text-ink"
 						data-testid="approve-only-if"
 					>
-						<span class="mt-0.5 shrink-0 text-trimmed"
-							><Icon name="alert-triangle" size="sm" /></span
-						>
+						<span class="mt-0.5 shrink-0 text-trimmed">
+							<Icon name="alert-triangle" size="sm" />
+						</span>
 						<span class="flex flex-col gap-1">
 							<span class="font-medium">{startedCheck}</span>
 							<span class="text-ink-muted" data-testid="approve-addresses">
@@ -1003,8 +1005,10 @@
 							<span
 								class="mr-auto text-dense text-trimmed tabular-nums"
 								role="timer"
-								data-testid="approval-countdown">Expires in {formatCountdown(secondsLeft)}</span
+								data-testid="approval-countdown"
 							>
+								Expires in {formatCountdown(secondsLeft)}
+							</span>
 						{/if}
 						<Button testid="deny-button" variant="ghost" {busy} onclick={ondeny}>
 							<Icon name="x" size="sm" />
@@ -1039,7 +1043,9 @@
 		Approvals and denials are logged. Yours are in
 		<a
 			class="inline-flex min-h-target items-center text-accent hover:underline"
-			href={resolve('logs/me')}>your history</a
-		>.
+			href={resolve('logs/me')}
+		>
+			your history
+		</a>.
 	</p>
 </div>

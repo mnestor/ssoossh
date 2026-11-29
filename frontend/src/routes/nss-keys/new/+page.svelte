@@ -199,12 +199,12 @@
 				{#if issued}
 					<span data-testid="nss-key-created">
 						Created <span class="font-mono text-ink">{issued.key.name}</span>.
-						<span data-testid="nss-key-created-expiry"
-							>{#if issued.key.expires_at && trimmed}It expires {formatDateTime(
+						<span data-testid="nss-key-created-expiry">
+							{#if issued.key.expires_at && trimmed}It expires {formatDateTime(
 									issued.key.expires_at
 								)}, the latest the server's limit allows, not the day you chose.{:else if issued.key.expires_at}It
-								expires {formatDateTime(issued.key.expires_at)}.{:else}It never expires.{/if}</span
-						>
+								expires {formatDateTime(issued.key.expires_at)}.{:else}It never expires.{/if}
+						</span>
 						Store its secret before you leave this page.
 					</span>
 				{:else}
@@ -253,8 +253,9 @@
 								id="nss-key-name-error"
 								class="text-xs text-danger"
 								data-testid="nss-key-name-error"
-								>Give the key a name, such as the fleet it serves.</span
 							>
+								Give the key a name, such as the fleet it serves.
+							</span>
 						{/if}
 					</div>
 
@@ -311,15 +312,18 @@
 							<span
 								id="nss-key-expires-error"
 								class="text-xs text-danger"
-								data-testid="nss-key-expires-error">Choose a day after today.</span
+								data-testid="nss-key-expires-error"
 							>
+								Choose a day after today.
+							</span>
 						{:else if expiresError === 'late' && maxLifetime}
 							<span
 								id="nss-key-expires-error"
 								class="text-xs text-danger"
 								data-testid="nss-key-expires-error"
-								>Choose a day inside the server's limit of {formatDuration(maxLifetime)}.</span
 							>
+								Choose a day inside the server's limit of {formatDuration(maxLifetime)}.
+							</span>
 						{/if}
 						<span
 							id="nss-key-expires-hint"
@@ -369,8 +373,9 @@
 						<a
 							href={resolve('/nss-keys')}
 							class="inline-flex min-h-target items-center text-sm text-accent hover:underline"
-							>Cancel</a
 						>
+							Cancel
+						</a>
 					</div>
 				</form>
 			</PageSection>

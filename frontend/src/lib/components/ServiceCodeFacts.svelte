@@ -108,9 +108,9 @@
 	     the key ID, or the approval date for a code that has none. Shown at
 	     both levels, because two codes for one account are otherwise
 	     identical up here. -->
-	<span class="font-mono text-dense break-all text-ink" data-testid="service-code-identity"
-		>{identity}</span
-	>
+	<span class="font-mono text-dense break-all text-ink" data-testid="service-code-identity">
+		{identity}
+	</span>
 	{#if !simplified}
 		<span class="ml-auto"><CopyableId value={enrollment.id} testid="enrollment-id" /></span>
 	{/if}
@@ -147,10 +147,10 @@
 			<!-- The count stands in for the redemption history, which is
 			     advanced-only. -->
 			<DetailRow label="Redeemed">
-				<span data-testid="service-code-redeemed"
-					>{enrollment.retrieval_count}
-					{enrollment.retrieval_count === 1 ? 'time' : 'times'}</span
-				>
+				<span data-testid="service-code-redeemed">
+					{enrollment.retrieval_count}
+					{enrollment.retrieval_count === 1 ? 'time' : 'times'}
+				</span>
 			</DetailRow>
 		{/if}
 		<DetailRow label={simplified ? 'Extensions' : 'Certificate options'}>
