@@ -1,0 +1,68 @@
+# Opens a pull request when a tool version pinned outside dependabot's reach
+# has a newer release: the `ARG` pins in the CI image Dockerfiles and their
+# copies in workflows, the Makefile and scripts. .github/renovate.json5 lists
+# the pins and says where each one's releases are published.
+#
+# Renovate runs here, in this repository's own workflow, and not as the hosted
+# app: no third party gets write access to the repository.
+#
+# It needs its own token, the RENOVATE_TOKEN secret. A pull request opened
+# with GITHUB_TOKEN does not start other workflows, so its required checks
+# would never report (the same limit go-release.yaml works around by stopping
+# at a branch). The token is a fine-grained personal access token limited to
+# this repository, with read and write on Contents, Pull requests, Issues
+# (the dependency dashboard) and Workflows (some pins live in workflow files).
+name: renovate
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Look up updates and log them without opening anything"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 7 * * 1" # 07:00 UTC on Mondays, the day dependabot's weekly run lands
+
+# Renovate reads and writes with RENOVATE_TOKEN; the job's own token needs
+# nothing beyond the checkout.
+permissions:
+  contents: read
+
+# Two runs at once would race to create the same branch.
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    name: check the tool pins
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # A missing secret would otherwise surface as an authentication error
+      # deep in Renovate's log.
+      - name: Require the token
+        env:
+          RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+        run: |
+          if [ -z "$RENOVATE_TOKEN" ]; then
+            echo "::error::the RENOVATE_TOKEN secret is not set; see the header of this workflow"
+            exit 1
+          fi
+
+      - uses: renovatebot/github-action@1376d90bcd3a4d4e7393ae762eea56ac684aee38 # v48.0.0
+        with:
+          token: ${{ secrets.RENOVATE_TOKEN }}
+        env:
+          # Global (self-hosted) options. They are not allowed in
+          # .github/renovate.json5, which holds the repository's own config.
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_PLATFORM: github
+          # The config file is already in the repository, so there is no
+          # onboarding pull request to open, and a run without the file
+          # should fail rather than fall back to Renovate's defaults.
+          RENOVATE_ONBOARDING: "false"
+          RENOVATE_REQUIRE_CONFIG: required
+          RENOVATE_DRY_RUN: ${{ inputs.dry_run && 'lookup' || '' }}
+          LOG_LEVEL: info
