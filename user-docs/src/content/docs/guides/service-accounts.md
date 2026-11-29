@@ -109,13 +109,14 @@ The certificate is written to `/etc/backup/id-cert.pub`.
 | `--key` | required | The keypair path; the certificate lands at `<path>-cert.pub` |
 | `--grace` | `1m` | How much validity a certificate on disk must still have to count as fresh |
 | `--force` | off | Retrieve regardless of what is on disk |
+| `--quiet` | off | Print nothing when the certificate on disk is still valid and is kept |
 
 The exit behavior is built for `Match exec`, where a non-zero exit blocks the
 connection:
 
 | Situation | Result |
 | --- | --- |
-| A certificate at `<path>-cert.pub` is valid beyond `--grace` | Nothing fetched, exit 0 |
+| A certificate at `<path>-cert.pub` is valid beyond `--grace` | Nothing fetched, a notice on stderr saying when it expires (none with `--quiet`), exit 0 |
 | Retrieval fails but a still-valid certificate exists | Warning printed, exit 0, provided the client has cached the CA key from an earlier run; with no cached key it cannot start and exits non-zero |
 | No readable, valid certificate and retrieval fails | Error, non-zero exit |
 
@@ -211,8 +212,12 @@ WantedBy=timers.target
 The plain cron equivalent:
 
 ```text
-*/5 * * * * deploy /usr/bin/ssoossh service retrieve --code K7M4QP2X --key /etc/deploy/id --grace 15m
+*/5 * * * * deploy /usr/bin/ssoossh service retrieve --code K7M4QP2X --key /etc/deploy/id --grace 15m --quiet
 ```
+
+cron mails whatever a job writes, and most runs find a certificate that is
+still good and say so on stderr. `--quiet` drops that notice. A refresh that
+fails is still reported, so mail from this job means something needs a look.
 
 Running every five minutes with a fifteen-minute grace means the server is
 called only when the certificate is genuinely close to expiring, and there are
