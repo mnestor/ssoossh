@@ -113,9 +113,9 @@
 		<TypeBadge type="service" />
 		<span class="min-w-0">
 			<span class="block truncate font-mono text-dense">{account}</span>
-			<span class="mt-0.5 block text-xs {expiringSoon ? 'text-trimmed' : 'text-ink-muted'}"
-				>{detail}</span
-			>
+			<span class="mt-0.5 block text-xs {expiringSoon ? 'text-trimmed' : 'text-ink-muted'}">
+				{detail}
+			</span>
 			<span class="mt-px block truncate text-xs text-ink-muted">{usage}</span>
 		</span>
 	</span>

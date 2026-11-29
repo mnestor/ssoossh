@@ -126,8 +126,10 @@
 			variant="error"
 			title="Could not load the history"
 			onretry={retry}
-			testid="{testid}-error">{error}</Alert
+			testid="{testid}-error"
 		>
+			{error}
+		</Alert>
 	{:else if !loaded}
 		<LoadingBlock shape="lines" count={3} label="Loading the history…" testid="{testid}-loading" />
 	{:else if events.length === 0}
@@ -154,13 +156,13 @@
 							data-testid="{testid}-row"
 						>
 							<p class="text-dense leading-tight text-ink">
-								{#each row.parts as part, i (i)}{#if part.mono}<span class="font-mono"
-											>{part.text}</span
-										>{:else}{part.text}{/if}{/each}
+								{#each row.parts as part, i (i)}{#if part.mono}<span class="font-mono">
+											{part.text}
+										</span>{:else}{part.text}{/if}{/each}
 							</p>
-							<time datetime={row.at} class="text-meta text-ink-muted tabular-nums"
-								>{formatDateTime(row.at)}</time
-							>
+							<time datetime={row.at} class="text-meta text-ink-muted tabular-nums">
+								{formatDateTime(row.at)}
+							</time>
 						</li>
 					{/each}
 				</ol>

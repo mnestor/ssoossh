@@ -19,8 +19,10 @@
 			type="button"
 			onclick={() => detail.set('advanced')}
 			class="inline-flex min-h-target items-center text-accent hover:underline"
-			data-testid="{testid}-advanced">Switch to Advanced</button
+			data-testid="{testid}-advanced"
 		>
+			Switch to Advanced
+		</button>
 		for ids, fingerprints and policy detail.
 	</p>
 {/if}

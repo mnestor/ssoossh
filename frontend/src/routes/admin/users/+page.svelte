@@ -256,8 +256,10 @@
 									<a
 										href={resolve(`admin/users/${user.id}`)}
 										data-testid="user-link"
-										class="text-accent hover:underline">{user.name}</a
+										class="text-accent hover:underline"
 									>
+										{user.name}
+									</a>
 								{:else}
 									<!-- No link whose whole text is a dash; the username beside it is
 									     the link to the record. -->
@@ -268,8 +270,10 @@
 								<a
 									href={resolve(`admin/users/${user.id}`)}
 									data-testid="user-username-link"
-									class="text-accent hover:underline">{user.username}</a
+									class="text-accent hover:underline"
 								>
+									{user.username}
+								</a>
 							</td>
 							<td class="text-ink-muted">{user.email || '—'}</td>
 							<td>
@@ -308,9 +312,9 @@
 			     blame a search that was not there and say nobody had signed in. -->
 			<EmptyState icon="filter-off" title={emptyCopy.title} testid="users-empty">
 				{#snippet action()}
-					<Button variant="ghost" onclick={clearFilters} testid="users-clear-filters"
-						>Clear filters</Button
-					>
+					<Button variant="ghost" onclick={clearFilters} testid="users-clear-filters">
+						Clear filters
+					</Button>
 				{/snippet}
 				{emptyCopy.body}
 			</EmptyState>

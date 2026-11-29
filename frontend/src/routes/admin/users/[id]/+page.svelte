@@ -525,8 +525,10 @@
 						{#if block.source}
 							<span
 								class="rounded bg-surface-muted px-2 py-0.5 text-micro text-ink-muted uppercase"
-								data-testid="user-account-source-{block.field}">{block.source}</span
+								data-testid="user-account-source-{block.field}"
 							>
+								{block.source}
+							</span>
 						{/if}
 					</div>
 
@@ -575,8 +577,9 @@
 							<div class="flex items-start gap-2">
 								<span
 									class="flex-shrink-0 rounded bg-surface-muted px-2 py-1 font-mono text-sm text-ink-muted"
-									>{key}</span
 								>
+									{key}
+								</span>
 								<span
 									class="flex-grow rounded bg-surface-muted px-2 py-1 text-sm"
 									class:line-through={overrides[key]}
@@ -600,8 +603,9 @@
 							<div class="flex items-start gap-2" data-testid="user-override-{override.field}">
 								<span
 									class="flex-shrink-0 rounded bg-surface-muted px-2 py-1 font-mono text-sm text-ink-muted"
-									>{override.field}</span
 								>
+									{override.field}
+								</span>
 
 								<span class="flex-grow rounded bg-surface-muted px-2 py-1 text-sm">
 									{override.effective.join(', ') || '—'}
@@ -653,9 +657,9 @@
 								<tr>
 									<td class="font-mono">{group.name}</td>
 									<td class="pr-4">
-										<span class="rounded bg-surface-muted px-2 py-0.5 text-xs uppercase"
-											>{group.source}</span
-										>
+										<span class="rounded bg-surface-muted px-2 py-0.5 text-xs uppercase">
+											{group.source}
+										</span>
 									</td>
 									<td class="text-ink-muted">{formatDateTime(group.first_seen_at)}</td>
 									<td class="text-ink-muted">{formatDateTime(group.last_seen_at)}</td>
@@ -736,8 +740,9 @@
 								<div class="flex items-start gap-2">
 									<span
 										class="flex-shrink-0 rounded bg-surface-muted px-2 py-1 font-mono text-sm text-ink-muted"
-										>{field}</span
 									>
+										{field}
+									</span>
 									<span
 										class="flex-grow rounded bg-surface-muted px-2 py-1 font-mono text-sm break-all"
 									>
@@ -793,8 +798,10 @@
 											     because that is the whole fact. -->
 											<span
 												class="ml-1 text-meta text-ink-muted"
-												data-testid="user-notification-retired">(retired)</span
+												data-testid="user-notification-retired"
 											>
+												(retired)
+											</span>
 										{/if}
 									</td>
 									<td class="font-mono text-meta text-ink-muted">{pref.kind}</td>
