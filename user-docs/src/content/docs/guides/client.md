@@ -416,6 +416,7 @@ checking local disk first to avoid unnecessary server calls.
 | `--key <path>` | none, required | Keypair path; the certificate lands at `<path>-cert.pub` |
 | `--grace <duration>` | `1m` | How much validity a certificate on disk must still have before it counts as fresh, for example `30s`, `5m`, `1h` |
 | `--force` | off | Retrieve a new certificate even if a valid one exists on disk |
+| `--quiet` | off | Print nothing when the certificate on disk is still valid and is kept; a failed refresh is still reported |
 
 ```bash
 ssoossh service retrieve --code K7M4QP2X --key /etc/backup/id

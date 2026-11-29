@@ -145,7 +145,7 @@ func TestServiceRetrieve_MissingCode(t *testing.T) {
 	t.Parallel()
 
 	var out bytes.Buffer
-	err := runServiceRetrieve(context.Background(), nil, &out, "", "/tmp/key", false, "1m")
+	err := runServiceRetrieve(context.Background(), nil, &out, retrieveOptions{code: "", keyPath: "/tmp/key", grace: "1m"})
 	if err == nil || !strings.Contains(err.Error(), "--code must not be empty") {
 		t.Errorf("runServiceRetrieve() error = %v, want containing '--code must not be empty'", err)
 	}
@@ -156,7 +156,7 @@ func TestServiceRetrieve_MissingKey(t *testing.T) {
 	t.Parallel()
 
 	var out bytes.Buffer
-	err := runServiceRetrieve(context.Background(), nil, &out, "code", "", false, "1m")
+	err := runServiceRetrieve(context.Background(), nil, &out, retrieveOptions{code: "code", keyPath: "", grace: "1m"})
 	if err == nil || !strings.Contains(err.Error(), "--key must not be empty") {
 		t.Errorf("runServiceRetrieve() error = %v, want containing '--key must not be empty'", err)
 	}
@@ -180,7 +180,7 @@ func TestServiceRetrieve_InvalidGrace(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			var out bytes.Buffer
-			err := runServiceRetrieve(context.Background(), nil, &out, "code", "/tmp/key", false, tt.grace)
+			err := runServiceRetrieve(context.Background(), nil, &out, retrieveOptions{code: "code", keyPath: "/tmp/key", grace: tt.grace})
 			var usage *usageError
 			if !errors.As(err, &usage) || usage.Error() != tt.want {
 				t.Errorf("got %v, want usage error %q", err, tt.want)
@@ -243,11 +243,79 @@ func TestServiceRetrieve_ShouldSkipWhenTheCertificateIsValidBeyondGrace(t *testi
 	}
 
 	var out bytes.Buffer
-	if err := runServiceRetrieve(context.Background(), root, &out, "code", keyPath, false, "1m"); err != nil {
+	if err := runServiceRetrieve(context.Background(), root, &out, retrieveOptions{code: "code", keyPath: keyPath, grace: "1m"}); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if apiClient.retrieveCalled {
 		t.Error("expected the server not to be contacted for a certificate valid beyond the grace window")
+	}
+}
+
+// The skip is the usual outcome of a cron run, and cron mails whatever a job
+// writes. Without --quiet the notice says when the certificate runs out; with
+// it the skip writes nothing at all.
+func TestServiceRetrieve_ShouldReportTheSkipOnlyWithoutQuiet(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		quiet bool
+		want  string
+	}{
+		{name: "the notice names the file and its expiry once", quiet: false, want: " is valid until "},
+		{name: "quiet writes nothing", quiet: true, want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			apiClient := &fakeAPIClient{}
+			root, keyPath := retrieveFixture(t, apiClient)
+			if err := os.WriteFile(certificatePathFor(keyPath), []byte(signedCertText(t, time.Now().Add(2*time.Hour))), 0600); err != nil {
+				t.Fatalf("write cert: %v", err)
+			}
+
+			var out bytes.Buffer
+			opts := retrieveOptions{code: "code", keyPath: keyPath, quiet: tt.quiet, grace: "1m"}
+			if err := runServiceRetrieve(context.Background(), root, &out, opts); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if apiClient.retrieveCalled {
+				t.Error("expected the server not to be contacted for a certificate valid beyond the grace window")
+			}
+			if tt.want == "" {
+				if out.Len() != 0 {
+					t.Errorf("expected no output with --quiet, got %q", out.String())
+				}
+				return
+			}
+			if !strings.Contains(out.String(), tt.want) {
+				t.Errorf("notice %q does not contain %q", out.String(), tt.want)
+			}
+		})
+	}
+}
+
+// A refresh that fails while the certificate still covers is the one sign
+// that renewal is broken before access is lost, so --quiet leaves it alone.
+func TestServiceRetrieve_ShouldKeepTheRefreshWarningWhenQuiet(t *testing.T) {
+	t.Parallel()
+
+	apiClient := &fakeAPIClient{retrieveErr: errors.New("server unreachable")}
+	root, keyPath := retrieveFixture(t, apiClient)
+	if err := os.WriteFile(certificatePathFor(keyPath), []byte(signedCertText(t, time.Now().Add(20*time.Minute))), 0600); err != nil {
+		t.Fatalf("write cert: %v", err)
+	}
+
+	var out bytes.Buffer
+	opts := retrieveOptions{code: "code", keyPath: keyPath, quiet: true, grace: "1h"}
+	if err := runServiceRetrieve(context.Background(), root, &out, opts); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	for _, want := range []string{"server unreachable", " is still valid until "} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("warning %q does not contain %q", out.String(), want)
+		}
 	}
 }
 
@@ -261,7 +329,7 @@ func TestServiceRetrieve_ShouldRefreshWhenTheCertificateIsInsideGrace(t *testing
 	}
 
 	var out bytes.Buffer
-	if err := runServiceRetrieve(context.Background(), root, &out, "code", keyPath, false, "1m"); err != nil {
+	if err := runServiceRetrieve(context.Background(), root, &out, retrieveOptions{code: "code", keyPath: keyPath, grace: "1m"}); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if !apiClient.retrieveCalled {
@@ -279,7 +347,7 @@ func TestServiceRetrieve_ShouldRefreshWhenForced(t *testing.T) {
 	}
 
 	var out bytes.Buffer
-	if err := runServiceRetrieve(context.Background(), root, &out, "code", keyPath, true, "1m"); err != nil {
+	if err := runServiceRetrieve(context.Background(), root, &out, retrieveOptions{code: "code", keyPath: keyPath, force: true, grace: "1m"}); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if !apiClient.retrieveCalled {
@@ -301,7 +369,7 @@ func TestServiceRetrieve_ShouldSucceedWhenRefreshFailsButTheCertificateStillCove
 	var out bytes.Buffer
 	// --grace 1h forces a refresh attempt against a certificate with only
 	// 20 minutes left, so the failure lands while the file is still good.
-	if err := runServiceRetrieve(context.Background(), root, &out, "code", keyPath, false, "1h"); err != nil {
+	if err := runServiceRetrieve(context.Background(), root, &out, retrieveOptions{code: "code", keyPath: keyPath, grace: "1h"}); err != nil {
 		t.Fatalf("a failed refresh must not fail the command while the certificate is still valid, got: %v", err)
 	}
 	if !strings.Contains(out.String(), "server unreachable") {
@@ -327,7 +395,7 @@ func TestServiceRetrieve_ShouldFailWhenRefreshFailsAndTheCertificateIsExpired(t 
 	}
 
 	var out bytes.Buffer
-	err := runServiceRetrieve(context.Background(), root, &out, "code", keyPath, false, "1m")
+	err := runServiceRetrieve(context.Background(), root, &out, retrieveOptions{code: "code", keyPath: keyPath, grace: "1m"})
 	if err == nil {
 		t.Fatal("expected an expired certificate to leave a refresh failure fatal")
 	}
@@ -340,7 +408,7 @@ func TestServiceRetrieve_ShouldFailWhenRefreshFailsAndThereIsNoCertificate(t *te
 	root, keyPath := retrieveFixture(t, apiClient)
 
 	var out bytes.Buffer
-	err := runServiceRetrieve(context.Background(), root, &out, "code", keyPath, false, "1m")
+	err := runServiceRetrieve(context.Background(), root, &out, retrieveOptions{code: "code", keyPath: keyPath, grace: "1m"})
 	if err == nil {
 		t.Fatal("expected a refresh failure with nothing on disk to be fatal")
 	}
@@ -354,7 +422,7 @@ func TestServiceRetrieve_ShouldWriteTheCertificateBesideTheKey(t *testing.T) {
 	root, keyPath := retrieveFixture(t, apiClient)
 
 	var out bytes.Buffer
-	if err := runServiceRetrieve(context.Background(), root, &out, "code", keyPath, false, "1m"); err != nil {
+	if err := runServiceRetrieve(context.Background(), root, &out, retrieveOptions{code: "code", keyPath: keyPath, grace: "1m"}); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
