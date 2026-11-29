@@ -12,7 +12,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 # (build.yaml's ZIG_VERSION): that pin is shared, and the musl reasoning that
 # first chose a version no longer applies, since there is no musl server
 # build any more.
-ARG ZIG_VERSION=0.17.0
+ARG ZIG_VERSION=0.17.1
 # bomutils has not cut a tag since 2014; see the install step below for why
 # this is a commit rather than a version.
 ARG BOMUTILS_COMMIT=c247002e2f49878bab32dd0fcf805810ae0992cb
@@ -21,7 +21,7 @@ ARG RCODESIGN_VERSION=0.29.0
 # rclone knowing that Cloudflare R2 implements no ACLs: it puts
 # "x-amz-acl: private" on every upload and R2 answers 501 NotImplemented.
 # Current rclone omits the header entirely when the provider is Cloudflare.
-ARG RCLONE_VERSION=1.75.1
+ARG RCLONE_VERSION=1.76.0
 # quill signs the macOS binaries. Pinned and fetched by its release URL: the
 # old "latest" lookup went through the unauthenticated GitHub API, and a
 # rate-limited answer with no assets broke the image build.
@@ -39,9 +39,9 @@ ARG QUILL_VERSION=0.7.1
 # GO_VERSION below: 2.13.1 cannot read go1.27.2's ("export data version 5
 # is greater than maximum supported version 4") and fails every package
 # with a typecheck error, so bump the two together.
-ARG GOLANGCI_LINT_VERSION=2.14.0
-ARG GOVULNCHECK_VERSION=v1.8.0
-ARG REDOCLY_VERSION=2.57.0
+ARG GOLANGCI_LINT_VERSION=2.15.0
+ARG GOVULNCHECK_VERSION=v1.10.0
+ARG REDOCLY_VERSION=2.82.0
 ARG GOTESTSUM_VERSION=v1.13.0
 ARG ACTIONLINT_VERSION=v1.7.12
 # Must be >= the `go` directive in go.mod, and should track the same pin as
