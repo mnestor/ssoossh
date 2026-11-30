@@ -10,6 +10,23 @@ have moved -- the pin is still rebuilt from the observed IP at
 `server/service/lifetimepolicy.go:410`, and `service enroll` still sends no
 addresses.
 
+**Re-validated at `c9c63d8` (2026-11-30):** every fact the design leans on
+still holds. The anchor table below now carries the `c9c63d8` line numbers.
+What changed around it is listed in
+[Changes since the design was written](#changes-since-the-design-was-written).
+
+**Decided 2026-11-30, tracked in
+[mnestor/ssoossh#283](https://github.com/mnestor/ssoossh/issues/283):**
+
+- Both axes are built, the pin and the retrieval gate (called the retrieval
+  lock in the UI).
+- The approval picker is per-row: each checked candidate has an editable CIDR
+  field, and there is no control that merges several candidates into one
+  covering subnet. See [Approval UI](#approval-ui).
+- Steps 1 to 6 of [Sequencing](#sequencing) are in scope. Step 7, retiring
+  `pin_source_address`, is not: `SSOOSSH.md` lists it as product intent, and
+  that list changes only with the owner's explicit say-so.
+
 > **Before planning from this document**, re-run the verification pass in
 > [Provenance](#provenance-what-was-verified-and-how), and read the reasoning
 > in [Decisions](#decisions-and-the-reasoning-behind-each) rather than only
@@ -89,24 +106,26 @@ deployment can configure either, both, or neither.
 
 | Piece | Where | State |
 | --- | --- | --- |
-| Client reports interface addresses | `client/cmd/ssh_login.go:306`, `auth.go:69` in github.com/mnestor/ssoossh-pam | `api.LocalInterfaceAddresses()`, `ssh login` and PAM only |
-| `service enroll` reports nothing | `client/cmd/service_enroll.go:73` | Sends `api.RequestedOptions{}` |
+| Client reports interface addresses | `client/cmd/ssh_login.go`, `auth.go` in github.com/mnestor/ssoossh-pam | `api.LocalInterfaceAddresses()`, `ssh login` and PAM only |
+| `service enroll` reports no addresses | `client/cmd/service_enroll.go:99` | Sends `api.RequestedOptions{Extensions: ...}`, no `SourceAddresses` |
 | Interface prefix length discarded | `internal/api/localaddrs.go:65` | `ipNet.IP.String()`, the mask is in hand and dropped |
-| Claimed addresses normalized and stored | `server/service/certrequest.go:302-305` | Link-local dropped, deduped, observed `SourceIP` unioned in |
-| Approval screen shows them | `frontend/src/lib/components/ApprovalView.svelte:173-181` | "Registered IPs", read-only chips |
-| Observed address shown separately | `ApprovalView.svelte:163-165` | "Requested from", from `detail.source_ip` |
-| Requested/granted pair on the wire | `server/webtypes/webtypes.go:207-212, 240` | `CertificateOptionsResponse.SourceAddresses` on both sides |
-| Approver's choices on the wire | `server/webtypes/webtypes.go:94-97` | `ApproveRequestBody{ServiceAccount, Principals}` |
-| Approve drops the claimed set | `server/service/certtypepolicy.go:68-73` | `narrowRequestedOptions` returns only extensions and no-touch |
-| Lifetime engine re-adds a pin | `server/service/lifetimepolicy.go:305-307` | `narrowed.SourceAddresses = []string{sourceIP}` when the winning rule sets `pin_source_address` |
-| Applied to service enrollments | `server/service/certrequest.go:727` | `approveServiceEnrollment` calls it after `narrowRequestedOptions` |
-| Signer emits the option | `server/signer/sign.go:99-106` | `strings.Join(opts.SourceAddresses, ",")` into `source-address` |
-| Redemption source address | `server/controller/enrollment.go:60` | `g.ClientIP()`, subject to `http.trusted_proxies` |
-| Redemption path | `server/service/enrollment.go:94` | Row written at `:148`, signing job published at `:185` |
-| Expired code answers `NotFound` | `server/service/enrollment.go:104-108` | Deliberate: an expired code is indistinguishable from an unknown one on the wire |
-| Retrieval row shape | `server/model/enrollment.go:62-81` | `source_ip`, `certificate_serial`, `succeeded` |
-| Notification registry | `server/notify/notify.go:72-76` | Appending a `Definition` adds a kind |
-| Notification queueing | `server/service/notification.go:76` | Never blocks the caller, never fails the operation |
+| Claimed addresses normalized and stored | `server/service/certrequest.go:399`, `:473-476` | Link-local dropped, deduped, observed `SourceIP` unioned in |
+| Approval screen shows them | `frontend/src/lib/components/ApprovalView.svelte:691-699` | "Registered IPs", read-only chips, advanced detail level only |
+| Observed address shown separately | `ApprovalView.svelte:677-678` | "Requested from", from `detail.source_ip` |
+| Requested/granted pair on the wire | `server/webtypes/webtypes.go:445-448` | `CertificateOptionsResponse.SourceAddresses` on both sides |
+| Approver's choices on the wire | `server/webtypes/webtypes.go:128` | `ApproveRequestBody{ServiceAccount, Principals, NotificationEmail, Extensions}` |
+| Approver's choices in the service | `server/service/certrequest.go:112` | `ApprovalSelection`, copied from the body at `server/controller/certrequests.go:594` |
+| Approve drops the claimed set | `server/service/certtypepolicy.go:139-144` | `narrowRequestedOptions` returns only extensions and no-touch |
+| Lifetime engine re-adds a pin | `server/service/lifetimepolicy.go:423-425` | `narrowed.SourceAddresses = []string{sourceIP}` when the winning rule sets `pin_source_address` |
+| Applied to service enrollments | `server/service/certrequest.go:1164` | `approveServiceEnrollment` calls `outcome.narrowOptions` after `narrowRequestedOptions` |
+| Signer emits the option | `server/signer/sign.go:121-122` | `strings.Join(opts.SourceAddresses, ",")` into `source-address` |
+| Redemption source address | `server/controller/enrollment.go:74` | `g.ClientIP()`, subject to `http.trusted_proxies` |
+| Redemption path | `server/service/enrollment.go:120` | Serial allocated at `:171`, row written at `:187`, signing job published at `:217` |
+| Expired code answers `NotFound` | `server/service/enrollment.go:129-141` | Deliberate: an expired code is indistinguishable from an unknown one on the wire |
+| Retrieval row shape | `server/model/enrollment.go:111` | `source_ip`, `certificate_serial`, `succeeded` |
+| Notification registry | `server/notify/notify.go:234` | Appending a `Definition` adds a kind |
+| Notification queueing | `server/service/notification.go:205` | `NotifyEnrollment`; never blocks the caller, never fails the operation |
+| Coalesced attempt notification | `server/service/enrollment.go:299` | `notifyExpiredAttempt`: one claim per enrollment per `mail.expired_attempt_window` |
 | User certificates are not pinned | [Decisions](https://mnestor.github.io/ssoossh/project/decisions/), "Pinning user certificates to a source address" | Decided: people move, services sit still |
 
 Three facts from that table drive most of what follows:
@@ -119,6 +138,39 @@ Three facts from that table drive most of what follows:
    retrieval gate therefore cannot be stored there.
 3. **`service enroll` sends no addresses at all**, so the flow this feature
    exists for is the one flow with no claimed candidates today.
+
+## Changes since the design was written
+
+Found in the `c9c63d8` re-validation. None changes a decision; each changes
+something an implementer touches.
+
+- **`service enroll` now sends `Extensions`** (`client/cmd/service_enroll.go:99`),
+  still with no `SourceAddresses`. Step 1 adds the addresses to the same
+  literal rather than replacing an empty one.
+- **The approver already chooses extensions on a service approval.**
+  `ApprovalSelection.Extensions` (`certrequest.go:112`) and
+  `ApproveRequestBody.Extensions` exist, with a nil-versus-empty contract: nil
+  means no choice, empty means a deliberate clear. The two new selection
+  fields follow the same contract.
+- **"Registered IPs" is advanced-level only** (`ApprovalView.svelte:691`). See
+  [Approval UI](#approval-ui).
+- **The migrations directory is no longer just the init pair.** New
+  migrations take the next timestamp after the latest file in
+  `server/resources/migrations/{postgres,sqlite}/`.
+- **An expired-code attempt is now notified, coalesced**
+  (`enrollment.go:299`, `notifyExpiredAttempt`): one atomic claim per
+  enrollment on `enrollments.last_expired_attempt_notified_at`, rate-limited
+  by `mail.expired_attempt_window`, safe across instances. The refusal
+  notification follows that precedent: a `last_source_refused_notified_at`
+  claim column per enrollment, gated by `retrieval.notify_cooldown`. That is
+  simpler than the per-(enrollment, network) coalescing with a suppressed
+  count described under
+  [Notification is coalesced](#notification-is-coalesced-and-has-its-own-kind),
+  and is what v1 builds; the suppressed count is left for later.
+  **[judgement]**
+- **The wire contract fixture already carries CIDR values**
+  (`internal/apitypes/wirecontract_test.go:72`), so sending `ip/prefix` in
+  `source_addresses` needs no contract change.
 
 ## The candidate asymmetry
 
@@ -508,16 +560,41 @@ On the approval screen for a service-type request, two sections, only where
 the corresponding `mode` is not `disabled`.
 
 Each is a list of candidate rows. Each row carries the address, its
-provenance, a checkbox, and a widening control. The control is a stepper or
-slider over prefix lengths, clamped between the candidate's own length and the
-configured ceiling for its family, showing the resulting CIDR and the address
-count it covers. A row selected and left alone is a `/32` or `/128`.
+provenance, a checkbox, and an editable CIDR field. The field is prefilled with
+the network the host reported for that address (for example `10.1.1.0/24` for
+`10.1.1.5/24`), or with the bare address as a `/32` or `/128` when no prefix was
+reported, and shows the address count it covers. The approver may type any
+CIDR. The field validates live against the four rules in
+[The validation rule](#the-validation-rule), anchored to that row's own
+address, and names the rule a value breaks: on the `10.1.1.5` row,
+`10.1.0.0/22` is accepted under a `/22` ceiling and `10.2.0.0/16` is refused
+because it does not contain `10.1.1.5`.
+
+**Decided 2026-11-30: no "merge selected into one subnet" control.** A
+covering subnet of several checked candidates was considered and dropped. A
+service host typically sits on one or two networks in unrelated ranges, and
+merging those yields either a network far wider than either link or a
+selection the ceiling refuses. Each candidate keeps its own entry; identical
+results collapse, which is the only merging that happens.
+
+```
+Certificate pin (source-address, enforced by target hosts)
+  [x] 10.1.1.5      reported by host   [ 10.1.0.0/22    ]  1,024 addresses
+  [x] 172.16.8.20   reported by host   [ 172.16.8.20/32 ]  1 address
+  [ ] 203.0.113.9   seen by server     [ 203.0.113.9/32 ]
+  Result: source-address=10.1.0.0/22,172.16.8.20/32
+```
+
+- **Both pickers render at both detail levels.** "Registered IPs" is shown at
+  the advanced level only today (`ApprovalView.svelte:691`); a picker that
+  `mode: required` makes mandatory cannot be hidden from a simplified-level
+  approver.
 
 - **Provenance is shown on every chip.** "Seen by this server" for the entry
   matching `detail.source_ip`, "reported by the client" for the rest. The
   approver is making a different decision about each, and the existing screen
-  already keeps these visually separate at `ApprovalView.svelte:163` and
-  `:173`.
+  already keeps these visually separate at `ApprovalView.svelte:677` and
+  `:692`.
 - **The pin section defaults to the claimed addresses; the gate section
   defaults to the observed one.** Both offer everything; the default is where
   the guidance lives.
@@ -834,7 +911,10 @@ Each step is independently reviewable, and the tree is working after each.
    the `approval.ts` diff change, the service codes page showing
    `retrieval_networks` and refused rows.
 7. **Retire `pin_source_address`.** Remove the field, its parse, the branch at
-   `lifetimepolicy.go:305-307`, its tests, and the startup error from step 3.
+   `lifetimepolicy.go:423-425`, its tests, and the startup error from step 3.
+   **Not in scope of mnestor/ssoossh#283**: `SSOOSSH.md` lists
+   `pin_source_address` as product intent, and that list changes only with
+   the owner's explicit say-so.
 
 Steps 1 and 2 are worth doing regardless of how far the rest goes.
 
