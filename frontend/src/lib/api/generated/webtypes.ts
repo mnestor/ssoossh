@@ -1070,7 +1070,7 @@ export interface EnrollmentRetrievalResponse {
 	 * retrieval lock, which has no certificate and a serial of 0. Absent
 	 * for rows written before outcomes were recorded.
 	 */
-	outcome?: string;
+	outcome?: any /* model.RetrievalOutcome */;
 }
 /**
  * EnrollmentRetrievalsResponse is the retrieval log for one service

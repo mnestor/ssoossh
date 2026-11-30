@@ -104,6 +104,21 @@ afterEach(() => {
 });
 
 describe('ServiceCodeDetail', () => {
+	it('should show the networks a locked code may be redeemed from', () => {
+		mockRetrievals([]);
+		render(ServiceCodeDetail, {
+			enrollment: enrollment({ retrieval_networks: ['203.0.113.0/24'] }),
+			now
+		});
+		expect(screen.getByTestId('retrieval-networks')).toHaveTextContent('203.0.113.0/24');
+	});
+
+	it('should show no lock row for a code without one', () => {
+		mockRetrievals([]);
+		render(ServiceCodeDetail, { enrollment: enrollment(), now });
+		expect(screen.queryByTestId('retrieval-networks')).not.toBeInTheDocument();
+	});
+
 	it('should show the short form of the enrollment id', () => {
 		mockRetrievals([]);
 		render(ServiceCodeDetail, { enrollment: enrollment(), now });

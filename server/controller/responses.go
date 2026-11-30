@@ -571,7 +571,7 @@ func newEnrollmentRetrievalResponse(r model.EnrollmentRetrieval) webtypes.Enroll
 		Succeeded:         r.Succeeded,
 	}
 	if r.Outcome != nil {
-		resp.Outcome = string(*r.Outcome)
+		resp.Outcome = *r.Outcome
 	}
 	return resp
 }

@@ -144,22 +144,6 @@ type EnrollmentRetrieval struct {
 	Outcome *RetrievalOutcome `gorm:"column:outcome"`
 }
 
-// RetrievalOutcome is how one `service retrieve` ended.
-type RetrievalOutcome string
-
-const (
-	// RetrievalOutcomeSucceeded is a certificate delivered to the caller.
-	RetrievalOutcomeSucceeded RetrievalOutcome = "succeeded"
-	// RetrievalOutcomeSignFailed is a code that validated and then produced
-	// no certificate: the signer failed or did not answer.
-	RetrievalOutcomeSignFailed RetrievalOutcome = "sign_failed"
-	// RetrievalOutcomeRefusedSource is a code presented from outside the
-	// enrollment's retrieval lock. No certificate was issued, no serial was
-	// allocated (CertificateSerial is 0), and the caller was told the code
-	// does not exist.
-	RetrievalOutcomeRefusedSource RetrievalOutcome = "refused_source"
-)
-
 // TableName overrides GORM's default pluralization to match the migration.
 func (EnrollmentRetrieval) TableName() string { return "enrollment_retrievals" }
 

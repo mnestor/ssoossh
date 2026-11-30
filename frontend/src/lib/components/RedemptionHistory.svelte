@@ -1,4 +1,8 @@
 <script lang="ts">
+	import {
+		RetrievalOutcomeRefusedSource,
+		RetrievalOutcomeSignFailed
+	} from '#lib/api/generated/enums.js';
 	import type { EnrollmentRetrievalResponse } from '#lib/api/generated/webtypes.js';
 	import { formatDateTime } from '#lib/format.js';
 	import MonoChip from './MonoChip.svelte';
@@ -29,6 +33,19 @@
 	// showing a slice of rather than let the last row read as the first
 	// redemption.
 	const truncated = $derived(retrievals.length < total);
+
+	/** failureLabel names how a redemption failed, or null for one that
+	 *  delivered a certificate. A row from before outcomes were recorded
+	 *  has only succeeded to go on. */
+	function failureLabel(retrieval: EnrollmentRetrievalResponse): string | null {
+		if (retrieval.outcome === RetrievalOutcomeRefusedSource) {
+			return 'Refused: outside the networks this code may be redeemed from';
+		}
+		if (retrieval.outcome === RetrievalOutcomeSignFailed || !retrieval.succeeded) {
+			return 'Failed';
+		}
+		return null;
+	}
 </script>
 
 <PageSection {title}>
@@ -51,16 +68,22 @@
 				<div class="flex items-center justify-between gap-3 py-3">
 					<div>
 						<div class="text-dense">{formatDateTime(retrieval.retrieved_at)}</div>
-						<div class="mt-1 flex items-center gap-1.5">
+						<div class="mt-1 flex flex-wrap items-center gap-1.5">
 							<MonoChip>{retrieval.source_ip}</MonoChip>
-							{#if !retrieval.succeeded}
-								<span class="text-meta font-semibold text-danger">Failed</span>
+							{#if failureLabel(retrieval)}
+								<span class="text-meta font-semibold text-danger" data-testid="redemption-failure">
+									{failureLabel(retrieval)}
+								</span>
 							{/if}
 						</div>
 					</div>
-					<span class="text-meta text-ink-muted">
-						Serial <span class="font-mono">{retrieval.certificate_serial}</span>
-					</span>
+					<!-- A refused redemption was never given a serial: no
+					     certificate exists for it, so there is nothing to show. -->
+					{#if retrieval.outcome !== RetrievalOutcomeRefusedSource}
+						<span class="text-meta text-ink-muted">
+							Serial <span class="font-mono">{retrieval.certificate_serial}</span>
+						</span>
+					{/if}
 				</div>
 			{/each}
 		</dl>

@@ -1,8 +1,31 @@
 # Service certificate source-address restrictions
 
-**Status: designed, nothing built.** No code has been written for this. Every
-`file:line` anchor below was verified against `5d23809` (2026-08-24) and will
-drift.
+**Status: steps 1 to 6 built (2026-11-30, mnestor/ssoossh#283); step 7,
+retiring `pin_source_address`, is not.** Every `file:line` anchor below was
+verified against `5d23809` (2026-08-24) and will drift.
+
+Where the build departs from this design:
+
+- **Both axes share one candidate set.** Rule 2 below names a per-axis set
+  (claimed plus observed for the pin, observed for the gate), which
+  contradicts "Neither picker forbids the other's candidates". The build
+  follows the second: every address the request carried anchors either axis,
+  and only the defaults differ.
+- **`allowed_networks` entries are only parsed at startup.** The rule that an
+  entry may not be wider than `max_expansion` contradicts its own examples
+  (`10.0.0.0/8` under a `/24` ceiling is accepted), so it was not built.
+- **The new columns are nullable** (`retrieval_networks`, `outcome`, plus
+  `last_source_refused_notified_at`), per the repository's migration rules.
+  NULL means no lock, and no recorded outcome.
+- **The refusal notification is one claim per enrollment per cooldown**, as
+  noted under "Changes since the design was written"; there is no suppressed
+  count.
+- **The approval-page diff (`criticalOptionDiff`) is unchanged.** A pending
+  request's granted options never carry the pin, which is only fixed at
+  approval, so the "added by server policy" label never meets it there. The
+  pickers show the chosen networks themselves.
+- **No startup warning** for `notify_on_refused` with mail off; the existing
+  expired-attempt notification has none either.
 
 **Re-validated at `03d090d` (2026-09-07):** every fact in "What exists today"
 still holds, including the three the design leans on. Only the line numbers

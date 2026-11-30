@@ -25,8 +25,11 @@ becomes the reference. For what exists today, see
   pinning from the lifetime rule, which today welds two unrelated policy
   questions onto one list
   ([design](https://github.com/mnestor/ssoossh/blob/main/docs/proposals/certificate-lifetime-policy-rework.md)).
-- **Source-address restrictions** -- approver-chosen pinning and a
-  retrieval allowlist, superseding `pin_source_address`
+- **Retiring `pin_source_address`** -- the approver-chosen pin and
+  retrieval lock have shipped
+  ([`cert_options.service.source_address`](/ssoossh/reference/config/cert_options/service/#source_address));
+  removing the older lifetime-rule pin they supersede waits on a product
+  decision
   ([design](https://github.com/mnestor/ssoossh/blob/main/docs/proposals/source-address-restrictions.md)).
 - **Service retrieval anomaly policy** -- alerting on, and locking, an
   enrollment code redeemed from too many source networks

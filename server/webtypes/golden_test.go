@@ -280,7 +280,7 @@ func fullFixtures() map[string]any {
 				SourceIP:          "198.51.100.44",
 				CertificateSerial: 7346115228134082560,
 				Succeeded:         true,
-				Outcome:           "succeeded",
+				Outcome:           model.RetrievalOutcomeSucceeded,
 			}},
 			// Deliberately larger than the page: the truncated case is the
 			// one the frontend has to render differently.

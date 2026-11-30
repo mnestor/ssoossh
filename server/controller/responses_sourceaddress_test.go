@@ -53,7 +53,7 @@ func TestNewEnrollmentRetrievalResponse(t *testing.T) {
 	tests := []struct {
 		name string
 		in   model.EnrollmentRetrieval
-		want string
+		want model.RetrievalOutcome
 	}{
 		{name: "should carry a recorded outcome", in: model.EnrollmentRetrieval{SourceIP: "198.51.100.7", Outcome: &refused}, want: "refused_source"},
 		{name: "should leave the outcome out for an older row", in: model.EnrollmentRetrieval{SourceIP: "198.51.100.7", Succeeded: true}, want: ""},

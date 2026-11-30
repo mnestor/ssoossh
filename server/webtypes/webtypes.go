@@ -219,7 +219,7 @@ type EnrollmentRetrievalResponse struct {
 	// refused_source for one presented from outside the enrollment's
 	// retrieval lock, which has no certificate and a serial of 0. Absent
 	// for rows written before outcomes were recorded.
-	Outcome string `json:"outcome,omitempty"`
+	Outcome model.RetrievalOutcome `json:"outcome,omitempty"`
 }
 
 // EnrollmentRetrievalsResponse is the retrieval log for one service

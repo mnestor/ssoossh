@@ -126,6 +126,10 @@ export function approveRequest(
 		 * differently.
 		 */
 		extensions?: string[];
+		/** The approver's source-address pin networks (service-type requests). */
+		sourceAddressPin?: string[];
+		/** The approver's retrieval lock networks (service-type requests). */
+		retrievalNetworks?: string[];
 	}
 ): Promise<ApproveResult> {
 	// The options object is camelCase for callers; the wire field names are
@@ -143,13 +147,23 @@ export function approveRequest(
 		(!!options.serviceAccount ||
 			!!options.principals?.length ||
 			!!options.notificationEmail ||
-			options.extensions !== undefined);
+			options.extensions !== undefined ||
+			!!options.sourceAddressPin?.length ||
+			!!options.retrievalNetworks?.length);
 	const body = hasSelection
 		? {
 				...(options.serviceAccount ? { service_account: options.serviceAccount } : {}),
 				...(options.principals?.length ? { principals: options.principals } : {}),
 				...(options.notificationEmail ? { notification_email: options.notificationEmail } : {}),
-				...(options.extensions !== undefined ? { extensions: options.extensions } : {})
+				...(options.extensions !== undefined ? { extensions: options.extensions } : {}),
+				// Empty means no restriction on that axis, which is also what
+				// the server reads from an absent field, so neither is sent.
+				...(options.sourceAddressPin?.length
+					? { source_address_pin: options.sourceAddressPin }
+					: {}),
+				...(options.retrievalNetworks?.length
+					? { retrieval_networks: options.retrievalNetworks }
+					: {})
 			}
 		: undefined;
 	return request<ApproveResult>(`/certs/requests/${encodeURIComponent(id)}/approve`, {

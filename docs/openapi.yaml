@@ -642,6 +642,21 @@ components:
       - PosixStatusActive
       - PosixStatusDisabled
       - PosixStatusDeleted
+    model.RetrievalOutcome:
+      description: |-
+        Outcome says how the redemption ended: succeeded, sign_failed, or
+        refused_source for one presented from outside the enrollment's
+        retrieval lock, which has no certificate and a serial of 0. Absent
+        for rows written before outcomes were recorded.
+      enum:
+      - succeeded
+      - sign_failed
+      - refused_source
+      type: string
+      x-enum-varnames:
+      - RetrievalOutcomeSucceeded
+      - RetrievalOutcomeSignFailed
+      - RetrievalOutcomeRefusedSource
     openapidoc.AccountHoldersEnvelope:
       properties:
         data:
@@ -2381,12 +2396,7 @@ components:
           example: "0"
           type: string
         outcome:
-          description: |-
-            Outcome says how the redemption ended: succeeded, sign_failed, or
-            refused_source for one presented from outside the enrollment's
-            retrieval lock, which has no certificate and a serial of 0. Absent
-            for rows written before outcomes were recorded.
-          type: string
+          $ref: '#/components/schemas/model.RetrievalOutcome'
         retrieved_at:
           type: string
         source_ip:
