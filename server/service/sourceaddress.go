@@ -1,7 +1,15 @@
 package service
 
 import (
+	"encoding/json"
+	"errors"
+	"fmt"
 	"net/netip"
+	"slices"
+
+	"github.com/mnestor/ssoossh/server/config"
+	"github.com/mnestor/ssoossh/server/model"
+	"github.com/mnestor/ssoossh/server/utils/errorresponses"
 )
 
 // reportedAddress is one entry of RequestedOptions.SourceAddresses read back
@@ -145,4 +153,257 @@ func sourceAddressesInclude(list []string, ip string) bool {
 		}
 	}
 	return false
+}
+
+// The two source-address axes, as named in config and in approval errors.
+const (
+	sourceAxisPin       = "pin"
+	sourceAxisRetrieval = "retrieval"
+)
+
+// sourceAddressAxisPolicy is one source-address axis of
+// cert_options.service.source_address, parsed once at startup. The zero
+// value is a disabled axis.
+type sourceAddressAxisPolicy struct {
+	mode       string
+	maxV4      int
+	maxV6      int
+	allowed    []netip.Prefix
+	maxEntries int
+}
+
+// newSourceAddressAxisPolicy parses one axis. axis names it in errors.
+func newSourceAddressAxisPolicy(a config.SourceAddressAxis, axis string) (sourceAddressAxisPolicy, error) {
+	if !a.Enabled() {
+		return sourceAddressAxisPolicy{}, nil
+	}
+	allowed, err := parseAllowedNetworks(a.AllowedNetworks, "cert_options.service.source_address."+axis+".allowed_networks")
+	if err != nil {
+		return sourceAddressAxisPolicy{}, err
+	}
+	for i, n := range allowed {
+		allowed[i] = n.Masked()
+	}
+	return sourceAddressAxisPolicy{
+		mode:       a.Mode,
+		maxV4:      a.MaxExpansion.IPv4,
+		maxV6:      a.MaxExpansion.IPv6,
+		allowed:    allowed,
+		maxEntries: a.MaxEntries,
+	}, nil
+}
+
+// enabled reports whether approvers are offered this axis.
+func (p sourceAddressAxisPolicy) enabled() bool {
+	return p.mode == config.SourceAddressModeOptional || p.mode == config.SourceAddressModeRequired
+}
+
+// sourceAddressCandidates returns the addresses a request carried: every
+// parseable entry of its stored SourceAddresses (the host's reported
+// interfaces, with the observed address already unioned in by CreateRequest)
+// plus the observed address itself, in case an older row lacks it. These are
+// the only addresses a selection may be anchored to.
+func sourceAddressCandidates(stored []string, observed string) []netip.Addr {
+	var out []netip.Addr
+	add := func(a netip.Addr) {
+		if a.IsValid() && !slices.Contains(out, a) {
+			out = append(out, a)
+		}
+	}
+	for _, s := range stored {
+		if r, ok := parseReportedAddress(s); ok {
+			add(r.Addr)
+		}
+	}
+	if r, ok := parseReportedAddress(observed); ok {
+		add(r.Addr)
+	}
+	return out
+}
+
+// resolveSelection validates an approver's networks for this axis and
+// returns them collapsed, sorted and in canonical masked form, ready to
+// store. Everything is re-derived from candidates and configuration; the
+// submitted values are never trusted. On a disabled axis the selection is
+// discarded, whatever was sent.
+//
+// Each network must:
+//  1. parse, as a CIDR or a bare address (a single host);
+//  2. contain one of candidates, so widening is only ever anchored to
+//     something the request carried;
+//  3. be no wider than the axis's max_expansion for its family;
+//  4. sit inside one of allowed_networks, when any are configured.
+//
+// A network inside another selected network is dropped, which leaves the
+// covered set unchanged. The result must then fit in max_entries.
+func (p sourceAddressAxisPolicy) resolveSelection(axis string, selection []string, candidates []netip.Addr) ([]string, error) {
+	if !p.enabled() {
+		return nil, nil
+	}
+	if len(selection) == 0 {
+		if p.mode == config.SourceAddressModeRequired {
+			return nil, &errorresponses.InvalidRequestError{Reason: fmt.Sprintf("approving this service certificate requires choosing at least one source-address %s network", axis)}
+		}
+		return nil, nil
+	}
+
+	nets := make([]netip.Prefix, 0, len(selection))
+	for _, s := range selection {
+		n, err := p.checkNetwork(s, candidates)
+		if err != nil {
+			return nil, &errorresponses.InvalidRequestError{Reason: fmt.Sprintf("source-address %s network %q: %s", axis, s, err)}
+		}
+		nets = append(nets, n)
+	}
+
+	nets = collapsePrefixes(nets)
+	if len(nets) > p.maxEntries {
+		return nil, &errorresponses.InvalidRequestError{Reason: fmt.Sprintf("source-address %s allows at most %d networks, and %d were chosen", axis, p.maxEntries, len(nets))}
+	}
+	out := make([]string, len(nets))
+	for i, n := range nets {
+		out[i] = n.String()
+	}
+	return out, nil
+}
+
+// checkNetwork applies rules 1 to 4 of resolveSelection to one submitted
+// value, returning it masked. The error text is shown to the approver.
+func (p sourceAddressAxisPolicy) checkNetwork(s string, candidates []netip.Addr) (netip.Prefix, error) {
+	r, ok := parseReportedAddress(s)
+	if !ok {
+		return netip.Prefix{}, errors.New("is not a network (e.g. 10.1.1.0/24) or an address")
+	}
+	n := r.Link
+	if !n.IsValid() {
+		n = netip.PrefixFrom(r.Addr, r.Addr.BitLen())
+	}
+	n = n.Masked()
+
+	if !slices.ContainsFunc(candidates, n.Contains) {
+		return netip.Prefix{}, errors.New("contains none of the addresses this request came from or reported")
+	}
+	floor := p.maxV6
+	if n.Addr().Is4() {
+		floor = p.maxV4
+	}
+	if n.Bits() < floor {
+		return netip.Prefix{}, fmt.Errorf("is wider than the /%d this server allows", floor)
+	}
+	if len(p.allowed) > 0 && !slices.ContainsFunc(p.allowed, func(a netip.Prefix) bool {
+		return a.Bits() <= n.Bits() && a.Contains(n.Addr())
+	}) {
+		return netip.Prefix{}, errors.New("is outside the networks this server allows")
+	}
+	return n, nil
+}
+
+// collapsePrefixes sorts nets (IPv4 before IPv6, then by address, then
+// widest first) and drops every network that equals or sits inside one kept
+// before it. The same selection therefore always stores the same value.
+// Masked prefixes either nest or do not overlap, so a network inside another
+// always sorts after it.
+func collapsePrefixes(nets []netip.Prefix) []netip.Prefix {
+	sorted := slices.Clone(nets)
+	slices.SortFunc(sorted, func(a, b netip.Prefix) int {
+		if c := a.Addr().Compare(b.Addr()); c != 0 {
+			return c
+		}
+		return a.Bits() - b.Bits()
+	})
+	out := sorted[:0]
+	for _, n := range sorted {
+		if slices.ContainsFunc(out, func(kept netip.Prefix) bool {
+			return kept.Bits() <= n.Bits() && kept.Contains(n.Addr())
+		}) {
+			continue
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
+// requestCandidates returns the addresses req carried, read from its stored
+// requested options. Called at approval, before those options are replaced
+// by the narrowed set. A row whose options do not decode still offers its
+// observed address.
+func requestCandidates(req model.CertificateRequest) []netip.Addr {
+	var stored RequestedOptions
+	if err := json.Unmarshal([]byte(req.RequestedOptions), &stored); err != nil {
+		return sourceAddressCandidates(nil, req.SourceIP)
+	}
+	return sourceAddressCandidates(stored.SourceAddresses, req.SourceIP)
+}
+
+// SourceAddressAxisSettings is one source-address axis as an approver's
+// browser needs it: enough to render the picker and check a value before it
+// is sent. The server re-checks everything on approve regardless.
+type SourceAddressAxisSettings struct {
+	Mode             string
+	MaxExpansionIPv4 int
+	MaxExpansionIPv6 int
+	AllowedNetworks  []string
+	MaxEntries       int
+}
+
+// SourceAddressPolicy is both axes of cert_options.service.source_address.
+type SourceAddressPolicy struct {
+	Pin       SourceAddressAxisSettings
+	Retrieval SourceAddressAxisSettings
+}
+
+// describe renders the axis for the approval page. A disabled axis reports
+// only its mode.
+func (p sourceAddressAxisPolicy) describe() SourceAddressAxisSettings {
+	if !p.enabled() {
+		return SourceAddressAxisSettings{Mode: config.SourceAddressModeDisabled}
+	}
+	allowed := make([]string, len(p.allowed))
+	for i, n := range p.allowed {
+		allowed[i] = n.String()
+	}
+	return SourceAddressAxisSettings{
+		Mode:             p.mode,
+		MaxExpansionIPv4: p.maxV4,
+		MaxExpansionIPv6: p.maxV6,
+		AllowedNetworks:  allowed,
+		MaxEntries:       p.maxEntries,
+	}
+}
+
+// sourceSelections is an approver's validated source-address choices for
+// one service approval.
+type sourceSelections struct {
+	// pinEnabled records whether the pin axis was on, which decides whether
+	// pin replaces the certificate's source-address list at all.
+	pinEnabled bool
+	pin        []string
+	retrieval  []string
+}
+
+// resolveSourceSelections validates both axes of selection against the
+// addresses req carried and this type's configuration.
+func (p *certTypePolicy) resolveSourceSelections(req model.CertificateRequest, selection ApprovalSelection) (sourceSelections, error) {
+	candidates := requestCandidates(req)
+	pin, err := p.sourcePin.resolveSelection(sourceAxisPin, selection.SourceAddressPin, candidates)
+	if err != nil {
+		return sourceSelections{}, err
+	}
+	retrieval, err := p.sourceRetrieval.resolveSelection(sourceAxisRetrieval, selection.RetrievalNetworks, candidates)
+	if err != nil {
+		return sourceSelections{}, err
+	}
+	return sourceSelections{pinEnabled: p.sourcePin.enabled(), pin: pin, retrieval: retrieval}, nil
+}
+
+// applyPin makes the approver's pin the certificate's source-address
+// option. Only when the axis is on: off, the list stays whatever the
+// lifetime engine left (its pin_source_address rule, or nothing). Config
+// refuses both at once, so the engine cannot have set it when the axis is
+// on.
+func (s sourceSelections) applyPin(narrowed RequestedOptions) RequestedOptions {
+	if s.pinEnabled {
+		narrowed.SourceAddresses = s.pin
+	}
+	return narrowed
 }

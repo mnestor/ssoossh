@@ -1376,7 +1376,7 @@ Setting it alone grants nothing. It makes toggles available on the approval page
 .IP
 It is the only bound on a service certificate's extensions. The client\-side forbidden_certificate_extensions policy (https://mnestor.github.io/ssoossh/hosts/client\-enforcement/) has never applied to service certificates and still does not \(em it is subtracted only on the interactive login path \(em so an extension ticked here reaches a service certificate even on a machine whose administrative policy forbids that extension for its interactive users. Closing that is tracked in docs/proposals/client\-policy\-assertions.md.
 .IP
-source\-address is a critical option, not an extension, and listing it here is a startup error. Pin a service certificate to a network with lifetime_policy.source_policy[].pin_source_address.
+source\-address is a critical option, not an extension, and listing it here is a startup error. Pin a service certificate to a network with source_address.pin, or lifetime_policy.source_policy[].pin_source_address.
 Default:
 .BR empty .
 .TP
@@ -1520,6 +1520,66 @@ Default:
 when true, adds a critical "source\-address" SSH option pinning the certificate to this network. Valid only for service certificates; ignored for user certificates (see https://mnestor.github.io/ssoossh/operations/certificate\-policy/ "Not for user certificates"). The network must be narrow enough to actually restrict \(em a /0 or ::/0 with PinSourceAddress=true is a warning sign (the certificate can be used anywhere, pinning is meaningless). Narrowing is enforced by the intersectExtensions helper (source\-address is not an extension).
 Default:
 .BR false .
+.TP
+.BI cert_options.service.source_address.pin.mode: " string"
+One of disabled (the picker is not shown and nothing is selected), optional (the approver may select none) or required (approval needs at least one network). Required governs approval only: an enrollment approved with nothing selected, including every enrollment approved before this was turned on, stays unrestricted.
+Default:
+.BR disabled .
+.TP
+.BI cert_options.service.source_address.pin.max_expansion.ipv4: " int"
+The shortest IPv4 prefix length a selection may have, 8 to 32.
+Default:
+.BR 24 .
+.TP
+.BI cert_options.service.source_address.pin.max_expansion.ipv6: " int"
+The shortest IPv6 prefix length a selection may have, 32 to 128.
+Default:
+.BR 64 .
+.TP
+.BI cert_options.service.source_address.pin.allowed_networks: " list"
+Lists the only networks a selection may sit inside, wherever it was widened from. Empty means no such bound; the expansion ceiling still applies.
+Default:
+.BR empty .
+.TP
+.BI cert_options.service.source_address.pin.max_entries: " int"
+The most networks one enrollment may carry on this axis after overlapping selections collapse. On the pin it bounds the length of the source\-address option in every certificate.
+Default:
+.BR 8 .
+.TP
+.BI cert_options.service.source_address.retrieval.mode: " string"
+One of disabled (the picker is not shown and nothing is selected), optional (the approver may select none) or required (approval needs at least one network). Required governs approval only: an enrollment approved with nothing selected, including every enrollment approved before this was turned on, stays unrestricted.
+Default:
+.BR disabled .
+.TP
+.BI cert_options.service.source_address.retrieval.max_expansion.ipv4: " int"
+The shortest IPv4 prefix length a selection may have, 8 to 32.
+Default:
+.BR 24 .
+.TP
+.BI cert_options.service.source_address.retrieval.max_expansion.ipv6: " int"
+The shortest IPv6 prefix length a selection may have, 32 to 128.
+Default:
+.BR 64 .
+.TP
+.BI cert_options.service.source_address.retrieval.allowed_networks: " list"
+Lists the only networks a selection may sit inside, wherever it was widened from. Empty means no such bound; the expansion ceiling still applies.
+Default:
+.BR empty .
+.TP
+.BI cert_options.service.source_address.retrieval.max_entries: " int"
+The most networks one enrollment may carry on this axis after overlapping selections collapse. On the pin it bounds the length of the source\-address option in every certificate.
+Default:
+.BR 8 .
+.TP
+.BI cert_options.service.source_address.retrieval.notify_on_refused: " bool"
+Mails the enrollment's owners when a retrieval is refused because of where it came from. The gate refuses whether or not mail is on.
+Default:
+.BR true .
+.TP
+.BI cert_options.service.source_address.retrieval.notify_cooldown: " duration"
+The least time between two refusal mails for one enrollment. Attempts inside it are still recorded in the retrieval log; they just send nothing. Zero mails every refusal.
+Default:
+.BR 1h .
 .TP
 .BI cert_options.pam.require_group: " string"
 Has been replaced by require (see cert_options.user.require_group). Setting it is a startup error.

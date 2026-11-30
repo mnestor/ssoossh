@@ -95,6 +95,12 @@ type certTypePolicy struct {
 	// (https://mnestor.github.io/ssoossh/concepts/console-flow/). Console
 	// only.
 	usesUserCode bool
+
+	// sourcePin and sourceRetrieval bound the approver's source-address
+	// selections; service type only, and the zero (disabled) value
+	// elsewhere. See sourceAddressAxisPolicy.
+	sourcePin       sourceAddressAxisPolicy
+	sourceRetrieval sourceAddressAxisPolicy
 }
 
 // approvalTTL is how long a request of this type stays approvable, the
@@ -171,6 +177,14 @@ func newCertTypePolicies(opts config.CertificateOptions, kt *keyIDTemplates, dec
 	}
 	// Unset inherits the global budget; config has already refused a value
 	// longer than it.
+	sourcePin, err := newSourceAddressAxisPolicy(opts.Service.SourceAddress.Pin, sourceAxisPin)
+	if err != nil {
+		return nil, err
+	}
+	sourceRetrieval, err := newSourceAddressAxisPolicy(opts.Service.SourceAddress.Retrieval.SourceAddressAxis, sourceAxisRetrieval)
+	if err != nil {
+		return nil, err
+	}
 	consoleTimeout := opts.Console.ClientTimeout
 	if consoleTimeout <= 0 {
 		consoleTimeout = opts.ClientTimeout
@@ -235,6 +249,8 @@ func newCertTypePolicies(opts config.CertificateOptions, kt *keyIDTemplates, dec
 			linkage: func(identity *Identity, selection ApprovalSelection) error {
 				return checkServiceAccountLinkage(identity, selection.ServiceAccount, opts.Service.AllowUserAccounts)
 			},
+			sourcePin:       sourcePin,
+			sourceRetrieval: sourceRetrieval,
 		},
 		model.CertificateTypePAM: {
 			require:       requirePAM,

@@ -67,6 +67,26 @@
     "permit-port-forwarding",
     "permit-pty"
   ],
+  "source_address_policy": {
+    "pin": {
+      "mode": "required",
+      "max_expansion_ipv4": 24,
+      "max_expansion_ipv6": 64,
+      "allowed_networks": [
+        "10.0.0.0/8"
+      ],
+      "max_entries": 8
+    },
+    "retrieval": {
+      "mode": "optional",
+      "max_expansion_ipv4": 28,
+      "max_expansion_ipv6": 96,
+      "allowed_networks": [
+        "203.0.113.0/24"
+      ],
+      "max_entries": 2
+    }
+  },
   "created_at": "2026-08-14T09:30:00+02:00",
   "approval_url": "/approve/0b4f2b1a-7c3d-4e5f-8a9b-0c1d2e3f4a5b",
   "is_owned_by_you": true,

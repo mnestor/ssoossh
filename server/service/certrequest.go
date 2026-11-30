@@ -137,6 +137,15 @@ type ApprovalSelection struct {
 	// ServiceAccount. Service-type requests only; ignored for others. Empty
 	// means fan out. See model.Enrollment.NotificationEmail.
 	NotificationEmail string
+
+	// SourceAddressPin and RetrievalNetworks are the approver's chosen
+	// networks for the two source-address axes, service type only. Never
+	// trusted: approveServiceEnrollment re-checks each against the
+	// request's own addresses and cert_options.service.source_address (see
+	// sourceAddressAxisPolicy.resolveSelection), and discards either on a
+	// disabled axis.
+	SourceAddressPin  []string
+	RetrievalNetworks []string
 }
 
 // CertRequestProvider manages the pending-approval lifecycle for
@@ -713,6 +722,11 @@ type RequestDetail struct {
 	// know which toggles exist and Narrowed to know which of them start on.
 	SelectableExtensions []string
 
+	// SourceAddressPolicy is cert_options.service.source_address as the
+	// approval page needs it to render and pre-check the two pickers. Set
+	// for the service type only; nil for every other.
+	SourceAddressPolicy *SourceAddressPolicy
+
 	// Principals and ValidDuration are the other two things the certificate
 	// would carry that the requester does not choose.
 	Principals    []string
@@ -797,10 +811,19 @@ func (s *CertRequestService) Detail(ctx context.Context, requestID string, ident
 		}
 	}
 
+	var sourcePolicy *SourceAddressPolicy
+	if req.Type == model.CertificateTypeService {
+		sourcePolicy = &SourceAddressPolicy{
+			Pin:       policy.sourcePin.describe(),
+			Retrieval: policy.sourceRetrieval.describe(),
+		}
+	}
+
 	return &RequestDetail{
-		Request:   req,
-		Requested: requested,
-		Narrowed:  narrowRequestedOptions(policy, requested),
+		Request:             req,
+		Requested:           requested,
+		SourceAddressPolicy: sourcePolicy,
+		Narrowed:            narrowRequestedOptions(policy, requested),
 		// The ceiling itself, not this request's slice of it — see the
 		// field's own doc for why the two cannot be conflated.
 		SelectableExtensions: policy.extensions,
@@ -1119,11 +1142,19 @@ func (s *CertRequestService) approveServiceEnrollment(ctx context.Context, req m
 		return err
 	}
 
+	// The approver's source-address choices are checked before anything is
+	// written too, against the addresses this request carried as the
+	// client stored them, not anything the browser sent back.
+	sources, err := policy.resolveSourceSelections(req, selection)
+	if err != nil {
+		return err
+	}
+
 	// Compute certificate and enrollment-code lifetimes using the policy
 	// engine, then apply its extension grants and source-rule narrowing.
 	outcome := s.engine.evaluate(req.Type, identity, req.SourceIP, policy.validDuration, policy.enrollmentDuration)
 	effectiveDuration := outcome.duration
-	narrowed = outcome.narrowOptions(narrowed, req.SourceIP)
+	narrowed = sources.applyPin(outcome.narrowOptions(narrowed, req.SourceIP))
 
 	recordApproverExtensions(outcome, selection.Extensions, narrowed.Extensions, requestedByClient)
 
@@ -1213,6 +1244,9 @@ func (s *CertRequestService) approveServiceEnrollment(ctx context.Context, req m
 			// value means only that address. Same reasoning as
 			// AuditEnrollmentNotificationEmailSet.
 			"notification_email": notificationEmail,
+			// The approver's choice, recorded even when empty, so the
+			// audit trail shows a pin was offered and declined.
+			"source_address_pin": sources.pin,
 		},
 	}
 

@@ -50,6 +50,18 @@ Configures issuance of service certificates: the OIDC group required to request 
 | [`cert_options.service.lifetime_policy.source_policy[].extensions`](#lifetime_policysource_policyextensions) | list | `empty` |
 | [`cert_options.service.lifetime_policy.source_policy[].removed_extensions`](#lifetime_policysource_policyremoved_extensions) | list | `empty` |
 | [`cert_options.service.lifetime_policy.source_policy[].pin_source_address`](#lifetime_policysource_policypin_source_address) | bool | `false` |
+| [`cert_options.service.source_address.pin.mode`](#source_addresspinmode) | string | `disabled` |
+| [`cert_options.service.source_address.pin.max_expansion.ipv4`](#source_addresspinmax_expansionipv4) | int | `24` |
+| [`cert_options.service.source_address.pin.max_expansion.ipv6`](#source_addresspinmax_expansionipv6) | int | `64` |
+| [`cert_options.service.source_address.pin.allowed_networks`](#source_addresspinallowed_networks) | list | `empty` |
+| [`cert_options.service.source_address.pin.max_entries`](#source_addresspinmax_entries) | int | `8` |
+| [`cert_options.service.source_address.retrieval.mode`](#source_addressretrievalmode) | string | `disabled` |
+| [`cert_options.service.source_address.retrieval.max_expansion.ipv4`](#source_addressretrievalmax_expansionipv4) | int | `24` |
+| [`cert_options.service.source_address.retrieval.max_expansion.ipv6`](#source_addressretrievalmax_expansionipv6) | int | `64` |
+| [`cert_options.service.source_address.retrieval.allowed_networks`](#source_addressretrievalallowed_networks) | list | `empty` |
+| [`cert_options.service.source_address.retrieval.max_entries`](#source_addressretrievalmax_entries) | int | `8` |
+| [`cert_options.service.source_address.retrieval.notify_on_refused`](#source_addressretrievalnotify_on_refused) | bool | `true` |
+| [`cert_options.service.source_address.retrieval.notify_cooldown`](#source_addressretrievalnotify_cooldown) | duration | `1h` |
 
 ## `require_group`
 
@@ -191,7 +203,7 @@ Setting it alone grants nothing. It makes toggles available on the approval page
 
 It is the only bound on a service certificate's extensions. The client-side forbidden_certificate_extensions policy (https://mnestor.github.io/ssoossh/hosts/client-enforcement/) has never applied to service certificates and still does not — it is subtracted only on the interactive login path — so an extension ticked here reaches a service certificate even on a machine whose administrative policy forbids that extension for its interactive users. Closing that is tracked in docs/proposals/client-policy-assertions.md.
 
-source-address is a critical option, not an extension, and listing it here is a startup error. Pin a service certificate to a network with lifetime_policy.source_policy[].pin_source_address.
+source-address is a critical option, not an extension, and listing it here is a startup error. Pin a service certificate to a network with source_address.pin, or lifetime_policy.source_policy[].pin_source_address.
 
 ```yaml
 cert_options:
@@ -413,3 +425,197 @@ SSH certificate extensions requests from this network never receive, subtracted 
 `bool`, default `false`
 
 when true, adds a critical "source-address" SSH option pinning the certificate to this network. Valid only for service certificates; ignored for user certificates (see https://mnestor.github.io/ssoossh/operations/certificate-policy/ "Not for user certificates"). The network must be narrow enough to actually restrict — a /0 or ::/0 with PinSourceAddress=true is a warning sign (the certificate can be used anywhere, pinning is meaningless). Narrowing is enforced by the intersectExtensions helper (source-address is not an extension).
+
+## `source_address`
+
+Configures the source-address restrictions an approver may place on a service enrollment: a pin written into its certificates, and a lock on where its code may be redeemed from.
+
+## `source_address.pin`
+
+Writes the source-address critical option into every certificate the enrollment produces. The target host's sshd enforces it, against the address the service connects to that host from: under NAT that is the host's own interface address, not the address ssoosshd observed. Frozen at approval; changing it means a new enrollment.
+
+Running this and lifetime_policy.source_policy[].pin_source_address together is a startup error: both write the same certificate option, and the lifetime rule would overwrite the approver's choice.
+
+## `source_address.pin.mode`
+
+`string`, default `disabled`
+
+One of disabled (the picker is not shown and nothing is selected), optional (the approver may select none) or required (approval needs at least one network). Required governs approval only: an enrollment approved with nothing selected, including every enrollment approved before this was turned on, stays unrestricted.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      pin:
+        mode: "disabled"
+```
+
+## `source_address.pin.max_expansion`
+
+The widest network an approver may turn one candidate address into, per address family. The IPv6 default is a /64 because a host with privacy addresses rotates through its own /64.
+
+## `source_address.pin.max_expansion.ipv4`
+
+`int`, default `24`
+
+The shortest IPv4 prefix length a selection may have, 8 to 32.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      pin:
+        max_expansion:
+          ipv4: 24
+```
+
+## `source_address.pin.max_expansion.ipv6`
+
+`int`, default `64`
+
+The shortest IPv6 prefix length a selection may have, 32 to 128.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      pin:
+        max_expansion:
+          ipv6: 64
+```
+
+## `source_address.pin.allowed_networks`
+
+`list`, default `empty`
+
+Lists the only networks a selection may sit inside, wherever it was widened from. Empty means no such bound; the expansion ceiling still applies.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      pin:
+        allowed_networks: []
+```
+
+## `source_address.pin.max_entries`
+
+`int`, default `8`
+
+The most networks one enrollment may carry on this axis after overlapping selections collapse. On the pin it bounds the length of the source-address option in every certificate.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      pin:
+        max_entries: 8
+```
+
+## `source_address.retrieval`
+
+Locks `service retrieve` to the networks the approver chose, checked by ssoosshd against the address it observes on each retrieve call. Never written into a certificate. A refused retrieval answers like an unknown code, is recorded in the enrollment's retrieval log, and can be mailed to the enrollment's owners.
+
+## `source_address.retrieval.mode`
+
+`string`, default `disabled`
+
+One of disabled (the picker is not shown and nothing is selected), optional (the approver may select none) or required (approval needs at least one network). Required governs approval only: an enrollment approved with nothing selected, including every enrollment approved before this was turned on, stays unrestricted.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      retrieval:
+        mode: "disabled"
+```
+
+## `source_address.retrieval.max_expansion`
+
+The widest network an approver may turn one candidate address into, per address family. The IPv6 default is a /64 because a host with privacy addresses rotates through its own /64.
+
+## `source_address.retrieval.max_expansion.ipv4`
+
+`int`, default `24`
+
+The shortest IPv4 prefix length a selection may have, 8 to 32.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      retrieval:
+        max_expansion:
+          ipv4: 24
+```
+
+## `source_address.retrieval.max_expansion.ipv6`
+
+`int`, default `64`
+
+The shortest IPv6 prefix length a selection may have, 32 to 128.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      retrieval:
+        max_expansion:
+          ipv6: 64
+```
+
+## `source_address.retrieval.allowed_networks`
+
+`list`, default `empty`
+
+Lists the only networks a selection may sit inside, wherever it was widened from. Empty means no such bound; the expansion ceiling still applies.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      retrieval:
+        allowed_networks: []
+```
+
+## `source_address.retrieval.max_entries`
+
+`int`, default `8`
+
+The most networks one enrollment may carry on this axis after overlapping selections collapse. On the pin it bounds the length of the source-address option in every certificate.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      retrieval:
+        max_entries: 8
+```
+
+## `source_address.retrieval.notify_on_refused`
+
+`bool`, default `true`
+
+Mails the enrollment's owners when a retrieval is refused because of where it came from. The gate refuses whether or not mail is on.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      retrieval:
+        notify_on_refused: true
+```
+
+## `source_address.retrieval.notify_cooldown`
+
+`duration`, default `1h`
+
+The least time between two refusal mails for one enrollment. Attempts inside it are still recorded in the retrieval log; they just send nothing. Zero mails every refusal.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      retrieval:
+        notify_cooldown: 1h
+```

@@ -1640,8 +1640,34 @@ components:
             type: string
           type: array
           uniqueItems: false
+        retrieval_networks:
+          description: |-
+            RetrievalNetworks is the approver's chosen networks `service
+            retrieve` may redeem the resulting enrollment's code from, as CIDRs.
+            Service-type requests only; bounded by
+            cert_options.service.source_address.retrieval exactly as
+            SourceAddressPin is by the pin's settings. Never written into a
+            certificate. Empty means no lock, refused when the lock is required.
+          items:
+            type: string
+          type: array
+          uniqueItems: false
         service_account:
           type: string
+        source_address_pin:
+          description: |-
+            SourceAddressPin is the approver's chosen networks for the
+            source-address critical option every certificate from the resulting
+            enrollment carries, as CIDRs. Service-type requests only; ignored
+            for others and when cert_options.service.source_address.pin is
+            disabled. Each must contain an address the request carried, be no
+            wider than the configured ceiling, and sit inside the configured
+            allowed networks; the server re-checks every one. Empty means no pin,
+            refused when the pin is required.
+          items:
+            type: string
+          type: array
+          uniqueItems: false
       type: object
     webtypes.AuditEventResponse:
       properties:
@@ -4037,6 +4063,8 @@ components:
             type: string
           type: array
           uniqueItems: false
+        source_address_policy:
+          $ref: '#/components/schemas/webtypes.SourceAddressPolicyResponse'
         source_ip:
           type: string
         status:
@@ -4236,6 +4264,53 @@ components:
             thing here, because clearing the address is the whole reason to send
             an empty one.
           type: string
+      type: object
+    webtypes.SourceAddressAxisResponse:
+      properties:
+        allowed_networks:
+          description: |-
+            AllowedNetworks, when not empty, are the only networks a selection
+            may sit inside.
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        max_entries:
+          description: |-
+            MaxEntries is the most networks a selection may hold after
+            overlapping ones collapse.
+          type: integer
+        max_expansion_ipv4:
+          description: |-
+            MaxExpansionIPv4 and MaxExpansionIPv6 are the shortest prefix length
+            a selection may have in each family.
+          type: integer
+        max_expansion_ipv6:
+          type: integer
+        mode:
+          description: Mode is disabled, optional or required.
+          type: string
+      required:
+      - allowed_networks
+      - max_entries
+      - max_expansion_ipv4
+      - max_expansion_ipv6
+      - mode
+      type: object
+    webtypes.SourceAddressPolicyResponse:
+      description: |-
+        SourceAddressPolicy is cert_options.service.source_address, for a
+        service-type request only: what the approval page needs to render the
+        pin and retrieval pickers and check a network before it is sent. The
+        server re-checks every selection on approve. Absent for other types.
+      properties:
+        pin:
+          $ref: '#/components/schemas/webtypes.SourceAddressAxisResponse'
+        retrieval:
+          $ref: '#/components/schemas/webtypes.SourceAddressAxisResponse'
+      required:
+      - pin
+      - retrieval
       type: object
     webtypes.UpdateDisplayPreferencesBody:
       properties:

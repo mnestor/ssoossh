@@ -156,6 +156,24 @@ type ApproveRequestBody struct {
 	// ceiling intersection every request does, so naming something outside
 	// the ceiling drops it rather than granting it.
 	Extensions []string `json:"extensions,omitempty"`
+
+	// SourceAddressPin is the approver's chosen networks for the
+	// source-address critical option every certificate from the resulting
+	// enrollment carries, as CIDRs. Service-type requests only; ignored
+	// for others and when cert_options.service.source_address.pin is
+	// disabled. Each must contain an address the request carried, be no
+	// wider than the configured ceiling, and sit inside the configured
+	// allowed networks; the server re-checks every one. Empty means no pin,
+	// refused when the pin is required.
+	SourceAddressPin []string `json:"source_address_pin,omitempty"`
+
+	// RetrievalNetworks is the approver's chosen networks `service
+	// retrieve` may redeem the resulting enrollment's code from, as CIDRs.
+	// Service-type requests only; bounded by
+	// cert_options.service.source_address.retrieval exactly as
+	// SourceAddressPin is by the pin's settings. Never written into a
+	// certificate. Empty means no lock, refused when the lock is required.
+	RetrievalNetworks []string `json:"retrieval_networks,omitempty"`
 }
 
 // ResolveCodeRequestBody is the body of the console code-submission
@@ -440,6 +458,30 @@ type ClientPolicyResponse struct {
 	FIPS *bool `json:"fips,omitempty"`
 }
 
+// SourceAddressAxisResponse is one source-address axis's settings. A
+// disabled axis carries only its mode.
+type SourceAddressAxisResponse struct {
+	// Mode is disabled, optional or required.
+	Mode string `json:"mode" validate:"required"`
+	// MaxExpansionIPv4 and MaxExpansionIPv6 are the shortest prefix length
+	// a selection may have in each family.
+	MaxExpansionIPv4 int `json:"max_expansion_ipv4" validate:"required"`
+	MaxExpansionIPv6 int `json:"max_expansion_ipv6" validate:"required"`
+	// AllowedNetworks, when not empty, are the only networks a selection
+	// may sit inside.
+	AllowedNetworks []string `json:"allowed_networks" validate:"required"`
+	// MaxEntries is the most networks a selection may hold after
+	// overlapping ones collapse.
+	MaxEntries int `json:"max_entries" validate:"required"`
+}
+
+// SourceAddressPolicyResponse is both source-address axes of a service
+// enrollment: the certificate pin and the retrieval lock.
+type SourceAddressPolicyResponse struct {
+	Pin       SourceAddressAxisResponse `json:"pin" validate:"required"`
+	Retrieval SourceAddressAxisResponse `json:"retrieval" validate:"required"`
+}
+
 // CertificateOptionsResponse is one side of the requested/granted pair the
 // approval page shows.
 type CertificateOptionsResponse struct {
@@ -556,11 +598,18 @@ type RequestDetailResponse struct {
 	// get if approved untouched: for a request that asked for nothing, that
 	// is empty while the ceiling may be large. The picker needs the ceiling
 	// to know which toggles exist and Granted to know which start on.
-	SelectableExtensions []string  `json:"selectable_extensions,omitempty"`
-	CreatedAt            time.Time `json:"created_at" validate:"required"`
-	ApprovalURL          string    `json:"approval_url" validate:"required"`
-	IsOwnedByYou         bool      `json:"is_owned_by_you" validate:"required"`
-	AlreadyClosed        bool      `json:"already_closed" validate:"required"`
+	SelectableExtensions []string `json:"selectable_extensions,omitempty"`
+
+	// SourceAddressPolicy is cert_options.service.source_address, for a
+	// service-type request only: what the approval page needs to render the
+	// pin and retrieval pickers and check a network before it is sent. The
+	// server re-checks every selection on approve. Absent for other types.
+	SourceAddressPolicy *SourceAddressPolicyResponse `json:"source_address_policy,omitempty"`
+
+	CreatedAt     time.Time `json:"created_at" validate:"required"`
+	ApprovalURL   string    `json:"approval_url" validate:"required"`
+	IsOwnedByYou  bool      `json:"is_owned_by_you" validate:"required"`
+	AlreadyClosed bool      `json:"already_closed" validate:"required"`
 
 	DecidedByOutcome         string     `json:"decided_by_outcome,omitempty"`
 	DecidedBySubject         string     `json:"decided_by_subject,omitempty"`
