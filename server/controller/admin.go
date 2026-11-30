@@ -1463,7 +1463,7 @@ func (a *adminController) getEnrollmentDetailHandler(g *gin.Context) {
 		Options:              newCertificateOptionsResponse(detail.Options),
 		CreatedAt:            detail.Enrollment.CreatedAt,
 		ExpiresAt:            detail.Enrollment.ExpiresAt,
-		RetrievalCount:       detail.Retrievals.Total,
+		RetrievalCount:       detail.RedemptionCount,
 		NotificationEmail:    detail.Enrollment.NotificationEmail,
 		RetrievalNetworks:    nilIfEmpty(service.RetrievalNetworksOf(detail.Enrollment)),
 	}

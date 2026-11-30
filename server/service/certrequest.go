@@ -877,12 +877,12 @@ func (s *CertRequestService) lookupDecision(ctx context.Context, requestID strin
 //   - Extensions are narrowed to the intersection of requested and
 //     configured-permitted (server config is always the outer bound — see
 //     https://mnestor.github.io/ssoossh/internals/invariants/).
-//   - ForceCommand and SourceAddresses are dropped entirely: there's no server
-//     config concept yet to bound either against (source-address policy is
-//     explicitly "design in progress," see
-//     https://mnestor.github.io/ssoossh/internals/design-brief/), and granting
-//     an unbounded client-requested critical option would violate the same
-//     hard constraint. Revisit once that policy exists.
+//   - ForceCommand and SourceAddresses are dropped entirely: granting an
+//     unbounded client-requested critical option would violate the same
+//     hard constraint. A service certificate's source-address option comes
+//     only from the approver's pin, bounded by
+//     cert_options.service.source_address.pin (see sourceSelections.applyPin),
+//     or from lifetime_policy's pin_source_address.
 //   - NoTouchRequired is only ever granted for CertificateTypeService, per
 //     https://mnestor.github.io/ssoossh/internals/invariants/.
 //   - RequireGroup (service/PAM config) is enforced: identity must be

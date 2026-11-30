@@ -113,7 +113,11 @@
 					/>
 					<span class="font-mono text-dense break-all">{row.address}</span>
 					<span class="text-dense text-ink-muted">
-						{candidate.observed ? 'seen by this server' : 'reported by the client'}
+						{!candidate.observed
+							? 'reported by the client'
+							: candidate.link
+								? 'reported by the client and seen by this server'
+								: 'seen by this server'}
 					</span>
 				</label>
 				{#if row.checked}

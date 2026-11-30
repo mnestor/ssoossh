@@ -210,3 +210,83 @@ func TestEnrollmentRetrieve_ShouldMailEveryRefusalWithAZeroCooldown(t *testing.T
 		t.Errorf("got %d refusal notifications, want one per refusal", count)
 	}
 }
+
+// TestEnrollmentRetrieve_ShouldNotCountARefusalAsARedemption covers the
+// summary a code's row shows ("redeemed N times, last ..."): a refused
+// attempt is in the retrieval log, and is not a redemption.
+func TestEnrollmentRetrieve_ShouldNotCountARefusalAsARedemption(t *testing.T) {
+	t.Parallel()
+
+	svc, enrollment, _, code := lockedEnrollmentFixture(t, time.Hour)
+
+	if _, err := enrollment.Retrieve(context.Background(), code, "198.51.100.7"); err == nil {
+		t.Fatal("Retrieve() accepted a refused address")
+	}
+
+	var row model.Enrollment
+	if err := svc.db.First(&row).Error; err != nil {
+		t.Fatalf("failed to read the enrollment: %v", err)
+	}
+	counts, err := enrollment.retrievalCounts(context.Background(), []string{row.ID})
+	if err != nil {
+		t.Fatalf("retrievalCounts() error = %v", err)
+	}
+	if counts[row.ID] != 0 {
+		t.Errorf("got %d redemptions, want 0 after only a refusal", counts[row.ID])
+	}
+	latest, err := enrollment.latestRetrievals(context.Background(), []string{row.ID})
+	if err != nil {
+		t.Fatalf("latestRetrievals() error = %v", err)
+	}
+	if at, ok := latest[row.ID]; ok {
+		t.Errorf("got a last redemption at %v, want none after only a refusal", at)
+	}
+}
+
+// TestMarkRetrievalOutcome_ShouldRecordAfterTheCallerHangsUp covers the
+// commonest sign failure: the client gives up waiting, which cancels the
+// request context the outcome is then written under.
+func TestMarkRetrievalOutcome_ShouldRecordAfterTheCallerHangsUp(t *testing.T) {
+	t.Parallel()
+
+	svc, enrollment, _, _ := lockedEnrollmentFixture(t, time.Hour)
+
+	var row model.Enrollment
+	if err := svc.db.First(&row).Error; err != nil {
+		t.Fatalf("failed to read the enrollment: %v", err)
+	}
+	retrieval := model.EnrollmentRetrieval{ID: "r-hung-up", EnrollmentID: row.ID, SourceIP: "203.0.113.50", RetrievedAt: time.Now(), CertificateSerial: 7}
+	if err := svc.db.Create(&retrieval).Error; err != nil {
+		t.Fatalf("failed to seed the retrieval row: %v", err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	enrollment.markRetrievalOutcome(ctx, retrieval.ID, model.RetrievalOutcomeSignFailed)
+
+	var got model.EnrollmentRetrieval
+	if err := svc.db.First(&got, "id = ?", retrieval.ID).Error; err != nil {
+		t.Fatalf("failed to read the retrieval row: %v", err)
+	}
+	if got.Outcome == nil || *got.Outcome != model.RetrievalOutcomeSignFailed {
+		t.Errorf("got outcome %v, want sign_failed", got.Outcome)
+	}
+}
+
+// TestRetrievalNetworksOf_ShouldNotShowACorruptLockAsNoLock covers the two
+// readers of the stored lock agreeing: one that refuses every address must
+// not be displayed as no lock at all.
+func TestRetrievalNetworksOf_ShouldNotShowACorruptLockAsNoLock(t *testing.T) {
+	t.Parallel()
+
+	for _, stored := range []string{`not json`, `["203.0.113.0/24","nonsense"]`} {
+		permitted, err := retrievalLockPermits(&stored, "203.0.113.50")
+		if permitted || err == nil {
+			t.Errorf("retrievalLockPermits(%q) = %v, %v; want a refusal and an error", stored, permitted, err)
+		}
+		got := RetrievalNetworksOf(model.Enrollment{RetrievalNetworks: &stored})
+		if len(got) != 1 || got[0] != RetrievalLockUnreadable {
+			t.Errorf("RetrievalNetworksOf(%q) = %v, want the unreadable marker", stored, got)
+		}
+	}
+}

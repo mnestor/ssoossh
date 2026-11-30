@@ -423,6 +423,29 @@ func (s sourceSelections) retrievalJSON() *string {
 	return &v
 }
 
+// decodeRetrievalLock reads a stored retrieval lock: no networks for no
+// lock (nil, empty or an empty array), and an error for a value that is not
+// a JSON array of CIDRs. The one reader for enforcement and display, so the
+// two cannot disagree about what a stored value means.
+func decodeRetrievalLock(stored *string) ([]netip.Prefix, error) {
+	if stored == nil || *stored == "" {
+		return nil, nil
+	}
+	var cidrs []string
+	if err := json.Unmarshal([]byte(*stored), &cidrs); err != nil {
+		return nil, fmt.Errorf("decode retrieval lock: %w", err)
+	}
+	nets := make([]netip.Prefix, len(cidrs))
+	for i, c := range cidrs {
+		n, err := netip.ParsePrefix(c)
+		if err != nil {
+			return nil, fmt.Errorf("decode retrieval lock: %q: %w", c, err)
+		}
+		nets[i] = n
+	}
+	return nets, nil
+}
+
 // retrievalLockPermits reports whether sourceIP may redeem an enrollment
 // whose stored lock is stored. No lock permits everything, whatever the
 // current configuration says: configuration governs what may be approved,
@@ -431,14 +454,11 @@ func (s sourceSelections) retrievalJSON() *string {
 // restriction somebody chose; an address that does not parse is refused by
 // any lock.
 func retrievalLockPermits(stored *string, sourceIP string) (bool, error) {
-	if stored == nil || *stored == "" {
-		return true, nil
+	nets, err := decodeRetrievalLock(stored)
+	if err != nil {
+		return false, err
 	}
-	var cidrs []string
-	if err := json.Unmarshal([]byte(*stored), &cidrs); err != nil {
-		return false, fmt.Errorf("decode retrieval lock: %w", err)
-	}
-	if len(cidrs) == 0 {
+	if len(nets) == 0 {
 		return true, nil
 	}
 	addr, err := netip.ParseAddr(sourceIP)
@@ -446,14 +466,10 @@ func retrievalLockPermits(stored *string, sourceIP string) (bool, error) {
 		return false, nil
 	}
 	addr = addr.WithZone("").Unmap()
-	for _, c := range cidrs {
-		n, err := netip.ParsePrefix(c)
-		if err != nil {
-			return false, fmt.Errorf("decode retrieval lock: %q: %w", c, err)
-		}
-		if n.Contains(addr) {
-			return true, nil
-		}
-	}
-	return false, nil
+	return slices.ContainsFunc(nets, func(n netip.Prefix) bool { return n.Contains(addr) }), nil
 }
+
+// RetrievalLockUnreadable stands in for the networks of a stored retrieval
+// lock that does not decode. Such a lock refuses every address (see
+// retrievalLockPermits), so it must not read as no lock anywhere it is shown.
+const RetrievalLockUnreadable = "unreadable lock: every address is refused"

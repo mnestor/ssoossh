@@ -249,7 +249,9 @@
 	// places. The pin is checked by the target host against the address
 	// the job connects from, which under NAT is the host's own interface
 	// address; the lock is checked by this server against the address it
-	// sees, which is the one it saw here.
+	// sees, which is the one it saw here. An address the host reported
+	// with its link is one of its own interfaces even when this server
+	// also saw it (no NAT in between), so the pin starts on it too.
 	const sourcePolicy = $derived(isServiceRequest ? detail.source_address_policy : undefined);
 	const candidates = $derived(
 		sourceCandidates(detail.requested.source_addresses ?? [], detail.source_ip)
@@ -1015,7 +1017,7 @@
 											emptyText="No pin: certificates from this code work from any address."
 											policy={sourcePolicy.pin}
 											{candidates}
-											startsChecked={(c) => !c.observed}
+											startsChecked={(c) => !c.observed || c.link !== undefined}
 											disabled={busy}
 											bind:networks={sourceAddressPin}
 											bind:problem={pinProblem}

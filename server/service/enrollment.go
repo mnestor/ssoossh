@@ -876,6 +876,14 @@ func (s *EnrollmentService) ListForIdentity(ctx context.Context, identity *Ident
 	return out, nil
 }
 
+// redemptionRows selects the retrieval rows that are redemptions: every row
+// but one the retrieval lock refused. A refusal belongs in the retrieval
+// log, where it is listed, and not in "redeemed N times, last ...", where
+// anyone holding the code from the wrong place could otherwise run up the
+// count. Rows from before outcomes were recorded have a NULL outcome and
+// are all redemptions.
+const redemptionRows = "(enrollment_retrievals.outcome IS NULL OR enrollment_retrievals.outcome <> ?)"
+
 // retrievalCounts counts the logged redemptions of each enrollment in
 // enrollmentIDs, in one grouped query rather than one query per row.
 // Enrollments with no retrievals are simply absent from the map, which
@@ -889,6 +897,7 @@ func (s *EnrollmentService) retrievalCounts(ctx context.Context, enrollmentIDs [
 		Model(&model.EnrollmentRetrieval{}).
 		Select("enrollment_id, COUNT(*) AS total").
 		Where("enrollment_id IN ?", enrollmentIDs).
+		Where(redemptionRows, model.RetrievalOutcomeRefusedSource).
 		Group("enrollment_id").
 		Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("failed to count enrollment retrievals: %w", err)
@@ -914,10 +923,12 @@ func (s *EnrollmentService) latestRetrievals(ctx context.Context, enrollmentIDs 
 	var rows []model.EnrollmentRetrieval
 	if err := s.db.WithContext(ctx).
 		Where("enrollment_id IN ?", enrollmentIDs).
+		Where(redemptionRows, model.RetrievalOutcomeRefusedSource).
 		Where(`retrieved_at = (
 			SELECT MAX(inner_retrievals.retrieved_at) FROM enrollment_retrievals AS inner_retrievals
 			WHERE inner_retrievals.enrollment_id = enrollment_retrievals.enrollment_id
-		)`).
+			AND (inner_retrievals.outcome IS NULL OR inner_retrievals.outcome <> ?)
+		)`, model.RetrievalOutcomeRefusedSource).
 		Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("failed to find the latest enrollment retrievals: %w", err)
 	}
@@ -1020,6 +1031,10 @@ type AdminEnrollmentDetail struct {
 	Options     RequestedOptions
 	Fingerprint string
 	Retrievals  RetrievalLog
+
+	// RedemptionCount is how many times the code was redeemed, which is
+	// fewer than Retrievals.Total when the retrieval lock refused some.
+	RedemptionCount int
 
 	// Reassignments is history and nothing more: ownership can no longer be
 	// transferred, so this list only ever shrinks (as audit rows are
@@ -1205,8 +1220,10 @@ func (s *EnrollmentService) markRetrievalSucceeded(ctx context.Context, enrollme
 // markRetrievalOutcome records how a retrieval that will not succeed ended.
 // Audit detail, logged rather than returned for the same reason
 // markRetrievalSucceeded's writes are: the caller already has its answer.
+// Detached from the caller's cancellation, because the commonest way to get
+// here is a client that stopped waiting for the signer.
 func (s *EnrollmentService) markRetrievalOutcome(ctx context.Context, retrievalID string, outcome model.RetrievalOutcome) {
-	if err := s.db.WithContext(ctx).Model(&model.EnrollmentRetrieval{}).
+	if err := s.db.WithContext(context.WithoutCancel(ctx)).Model(&model.EnrollmentRetrieval{}).
 		Where("id = ?", retrievalID).
 		Update("outcome", outcome).Error; err != nil {
 		slog.Error("failed to record enrollment retrieval outcome",
@@ -1499,6 +1516,11 @@ func (s *EnrollmentService) GetEnrollmentDetail(ctx context.Context, enrollmentI
 		return AdminEnrollmentDetail{}, fmt.Errorf("failed to count retrievals: %w", err)
 	}
 
+	redemptions, err := s.retrievalCounts(ctx, []string{enrollmentID})
+	if err != nil {
+		return AdminEnrollmentDetail{}, err
+	}
+
 	// Load reassignment history
 	var reassignments []model.EnrollmentReassignment
 	if err := s.db.WithContext(ctx).
@@ -1509,13 +1531,14 @@ func (s *EnrollmentService) GetEnrollmentDetail(ctx context.Context, enrollmentI
 	}
 
 	return AdminEnrollmentDetail{
-		Enrollment:    enrollment,
-		Approver:      approver,
-		Principals:    decodeEnrollmentPrincipals(enrollment),
-		Options:       decodeEnrollmentOptions(enrollment),
-		Fingerprint:   enrollmentFingerprint(enrollment),
-		Retrievals:    RetrievalLog{Retrievals: retrievals, Total: int(total)},
-		Reassignments: reassignments,
+		Enrollment:      enrollment,
+		Approver:        approver,
+		Principals:      decodeEnrollmentPrincipals(enrollment),
+		Options:         decodeEnrollmentOptions(enrollment),
+		Fingerprint:     enrollmentFingerprint(enrollment),
+		Retrievals:      RetrievalLog{Retrievals: retrievals, Total: int(total)},
+		RedemptionCount: redemptions[enrollmentID],
+		Reassignments:   reassignments,
 	}, nil
 }
 
@@ -1568,15 +1591,17 @@ func (s *EnrollmentService) notifyRefusedSource(ctx context.Context, enrollment 
 		})
 }
 
-// RetrievalNetworksOf returns an enrollment's retrieval lock as a list,
-// empty for no lock or one that does not decode.
+// RetrievalNetworksOf returns an enrollment's retrieval lock as a list for
+// display: empty for no lock, and the single entry RetrievalLockUnreadable
+// for one that does not decode, which refuses every address.
 func RetrievalNetworksOf(enrollment model.Enrollment) []string {
-	if enrollment.RetrievalNetworks == nil || *enrollment.RetrievalNetworks == "" {
-		return []string{}
+	nets, err := decodeRetrievalLock(enrollment.RetrievalNetworks)
+	if err != nil {
+		return []string{RetrievalLockUnreadable}
 	}
-	var cidrs []string
-	if err := json.Unmarshal([]byte(*enrollment.RetrievalNetworks), &cidrs); err != nil || cidrs == nil {
-		return []string{}
+	out := make([]string, len(nets))
+	for i, n := range nets {
+		out[i] = n.String()
 	}
-	return cidrs
+	return out
 }

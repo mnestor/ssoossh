@@ -476,6 +476,19 @@ describe('ApprovalView', () => {
 			expect(screen.getByTestId('source-pin-result')).toHaveTextContent('10.1.1.0/24');
 		});
 
+		it('should start the pin on an address the client reported and the server also saw', () => {
+			mount({
+				detail: detail({
+					type: 'service',
+					source_ip: '10.1.1.5',
+					requested: options({ source_addresses: ['10.1.1.5/24'] }),
+					source_address_policy: { pin: axis('optional'), retrieval: axis('disabled') }
+				}),
+				serviceAccounts: ['svc-a']
+			});
+			expect(screen.getByTestId('source-pin-result')).toHaveTextContent('10.1.1.0/24');
+		});
+
 		it('should start the lock on the address the server saw', () => {
 			mount({ detail: serviceWith('disabled', 'optional'), serviceAccounts: ['svc-a'] });
 			expect(screen.getByTestId('source-retrieval-result')).toHaveTextContent('203.0.113.9/32');

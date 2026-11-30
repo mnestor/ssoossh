@@ -1230,8 +1230,9 @@ export interface ServiceEnrollmentResponse {
 	/**
 	 * RetrievalNetworks is the enrollment's retrieval lock: the only
 	 * networks `service retrieve` may redeem its code from. Absent means no
-	 * lock. Never part of a certificate; the pin, if any, is
-	 * Options.SourceAddresses.
+	 * lock. A stored lock the server cannot read refuses every address and
+	 * is sent as one entry saying so, not a network. Never part of a
+	 * certificate; the pin, if any, is Options.SourceAddresses.
 	 */
 	retrieval_networks?: string[];
 }
@@ -1338,8 +1339,9 @@ export interface AdminEnrollmentResponse {
 	/**
 	 * RetrievalNetworks is the enrollment's retrieval lock: the only
 	 * networks `service retrieve` may redeem its code from. Absent means no
-	 * lock. Never part of a certificate; the pin, if any, is
-	 * Options.SourceAddresses.
+	 * lock. A stored lock the server cannot read refuses every address and
+	 * is sent as one entry saying so, not a network. Never part of a
+	 * certificate; the pin, if any, is Options.SourceAddresses.
 	 */
 	retrieval_networks?: string[];
 }
