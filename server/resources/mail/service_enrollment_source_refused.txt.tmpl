@@ -1,0 +1,24 @@
+The service code for {{ if .ServiceAccount }}{{ .ServiceAccount }}{{ else }}{{ join .Principals ", " }}{{ end }} was presented from {{ .SourceIP }}, which is
+outside the networks it may be used from, and refused. No certificate was
+issued.
+
+Either the job has moved and needs enrolling again from its new address, or
+someone else holds the code. If you do not recognise that address, treat the
+code as leaked and expire it.
+{{ if .ServerURL }}
+Review this code: {{ .ServerURL }}/service-codes/{{ .EnrollmentID }}
+{{ end }}
+  Attempted at      {{ datetime .AttemptedAt }}
+  Allowed from      {{ join .AllowedNetworks ", " }}
+{{ if .Advanced }}
+DETAILS
+
+  Bound key         {{ .PublicKeyType }} {{ .PublicKeyFingerprint }}
+  Key ID            {{ .KeyID }}
+{{ end }}
+You will not hear about this code again for a while, however often the
+attempt repeats. Every attempt is still in its retrieval log.
+
+Sent because "Service code used from a blocked address" is on in your notification preferences{{ if .ServerURL }}
+({{ .ServerURL }}/preferences){{ end }},
+or because this address is the service code's notification address.

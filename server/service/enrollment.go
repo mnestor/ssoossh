@@ -152,6 +152,18 @@ func (s *EnrollmentService) Retrieve(ctx context.Context, code string, sourceIP 
 		return "", fmt.Errorf("failed to decode enrollment option set: %w", err)
 	}
 
+	// The retrieval lock, checked before a serial is allocated: a refused
+	// attempt never produces a certificate, and a serial spent on it would
+	// put a number in the audit chain no certificate carries.
+	permitted, err := retrievalLockPermits(enrollment.RetrievalNetworks, sourceIP)
+	if err != nil {
+		slog.ErrorContext(ctx, "refusing a retrieval: the enrollment's retrieval lock does not decode",
+			"enrollment_id", enrollment.ID, "error", err)
+	}
+	if !permitted {
+		return "", s.refuseRetrieval(ctx, enrollment, sourceIP, now)
+	}
+
 	// Rows written before enrollment and certificate lifetimes were split
 	// carry no duration, and their ExpiresAt is the certificate bound the
 	// approver actually agreed to. Honor it rather than guessing a length
@@ -231,6 +243,7 @@ func (s *EnrollmentService) Retrieve(ctx context.Context, code string, sourceIP 
 
 	cert, err := s.awaitSignedCertificate(ctx, messages, serialNum)
 	if err != nil {
+		s.markRetrievalOutcome(ctx, retrieval.ID, model.RetrievalOutcomeSignFailed)
 		s.notifyRedemption(ctx, enrollment, retrieval, principals, validBefore, firstRedemption, false)
 		return "", err
 	}
@@ -1174,7 +1187,7 @@ func (s *EnrollmentService) ListRetrievals(ctx context.Context, requestID string
 func (s *EnrollmentService) markRetrievalSucceeded(ctx context.Context, enrollmentID, retrievalID string, now time.Time) {
 	if err := s.db.WithContext(ctx).Model(&model.EnrollmentRetrieval{}).
 		Where("id = ?", retrievalID).
-		Update("succeeded", true).Error; err != nil {
+		Updates(map[string]any{"succeeded": true, "outcome": model.RetrievalOutcomeSucceeded}).Error; err != nil {
 		slog.Error("failed to mark enrollment retrieval succeeded",
 			"retrieval_id", retrievalID, "error", err)
 	}
@@ -1187,6 +1200,50 @@ func (s *EnrollmentService) markRetrievalSucceeded(ctx context.Context, enrollme
 		slog.Error("failed to stamp enrollment redemption",
 			"enrollment_id", enrollmentID, "error", err)
 	}
+}
+
+// markRetrievalOutcome records how a retrieval that will not succeed ended.
+// Audit detail, logged rather than returned for the same reason
+// markRetrievalSucceeded's writes are: the caller already has its answer.
+func (s *EnrollmentService) markRetrievalOutcome(ctx context.Context, retrievalID string, outcome model.RetrievalOutcome) {
+	if err := s.db.WithContext(ctx).Model(&model.EnrollmentRetrieval{}).
+		Where("id = ?", retrievalID).
+		Update("outcome", outcome).Error; err != nil {
+		slog.Error("failed to record enrollment retrieval outcome",
+			"retrieval_id", retrievalID, "outcome", outcome, "error", err)
+	}
+}
+
+// refuseRetrieval answers a retrieval from outside the enrollment's lock.
+//
+// The attempt is recorded first, because it is the most interesting row the
+// retrieval log can hold: a valid code presented from somewhere the approver
+// did not allow, which is either a job that moved or a credential that
+// walked. Detached from the caller's cancellation so a client that hangs up
+// cannot keep it out of the log. The row has no serial (0), since no
+// certificate is issued for it.
+//
+// The answer is the one an unknown code gets. Telling the caller the code
+// is real but the address is wrong would tell someone holding a stolen code
+// that it is live and exactly what to route around; the approver sees the
+// distinction in the retrieval log and the notification instead.
+func (s *EnrollmentService) refuseRetrieval(ctx context.Context, enrollment model.Enrollment, sourceIP string, now time.Time) error {
+	outcome := model.RetrievalOutcomeRefusedSource
+	retrieval := model.EnrollmentRetrieval{
+		ID:           uuid.NewString(),
+		EnrollmentID: enrollment.ID,
+		SourceIP:     sourceIP,
+		RetrievedAt:  now,
+		Outcome:      &outcome,
+	}
+	if err := s.db.WithContext(context.WithoutCancel(ctx)).Create(&retrieval).Error; err != nil {
+		slog.ErrorContext(ctx, "failed to record a refused enrollment retrieval",
+			"enrollment_id", enrollment.ID, "source_ip", sourceIP, "error", err)
+	}
+	slog.WarnContext(ctx, "refused an enrollment retrieval from outside its retrieval lock",
+		"enrollment_id", enrollment.ID, "source_ip", sourceIP)
+	s.notifyRefusedSource(ctx, enrollment, sourceIP, now)
+	return &errorresponses.NotFoundError{Resource: "enrollment"}
 }
 
 // auditRedemption records one redemption. Recorded outside a transaction
@@ -1460,4 +1517,66 @@ func (s *EnrollmentService) GetEnrollmentDetail(ctx context.Context, enrollmentI
 		Retrievals:    RetrievalLog{Retrievals: retrievals, Total: int(total)},
 		Reassignments: reassignments,
 	}, nil
+}
+
+// notifyRefusedSource reports one retrieval the lock refused, at most once
+// per enrollment per retrieval.notify_cooldown, by the same claim-then-
+// publish pattern notifyExpiredAttempt uses and for the same reasons: every
+// instance fields retrievals, and a crash between claim and publish should
+// lose a message rather than send an extra one. Every attempt is in the
+// retrieval log whether or not it is mailed.
+func (s *EnrollmentService) notifyRefusedSource(ctx context.Context, enrollment model.Enrollment, sourceIP string, attemptedAt time.Time) {
+	settings := s.config.CertOptions.Service.SourceAddress.Retrieval
+	if !settings.NotifyOnRefused {
+		return
+	}
+
+	// A zero cooldown matches every row, so every refusal mails.
+	result := s.db.WithContext(context.WithoutCancel(ctx)).Model(&model.Enrollment{}).
+		Where("id = ?", enrollment.ID).
+		Where("last_source_refused_notified_at IS NULL OR last_source_refused_notified_at <= ?", attemptedAt.Add(-settings.NotifyCooldown)).
+		Update("last_source_refused_notified_at", attemptedAt)
+	if result.Error != nil {
+		slog.ErrorContext(ctx, "failed to claim the refused-retrieval notification",
+			"enrollment_id", enrollment.ID, "error", result.Error)
+		return
+	}
+	if result.RowsAffected == 0 {
+		// Already reported inside the cooldown, by this instance or another.
+		return
+	}
+
+	requestID := ""
+	if enrollment.CertificateRequestID != nil {
+		requestID = *enrollment.CertificateRequestID
+	}
+	fingerprint, keyType := describeAuthorizedKey(enrollment.PublicKey)
+
+	s.notifier.NotifyEnrollment(ctx, notify.KindServiceEnrollmentSourceRefused, enrollment.ID, enrollment.ServiceAccount,
+		&notify.ServiceEnrollmentSourceRefused{
+			ServiceAccount:       enrollment.ServiceAccount,
+			RequestID:            requestID,
+			EnrollmentID:         enrollment.ID,
+			KeyID:                enrollment.KeyID,
+			Principals:           decodeEnrollmentPrincipals(enrollment),
+			PublicKeyFingerprint: fingerprint,
+			PublicKeyType:        keyType,
+			SourceIP:             sourceIP,
+			AttemptedAt:          attemptedAt,
+			AllowedNetworks:      RetrievalNetworksOf(enrollment),
+			ServerURL:            s.config.HTTP.PublicOrigin(),
+		})
+}
+
+// RetrievalNetworksOf returns an enrollment's retrieval lock as a list,
+// empty for no lock or one that does not decode.
+func RetrievalNetworksOf(enrollment model.Enrollment) []string {
+	if enrollment.RetrievalNetworks == nil || *enrollment.RetrievalNetworks == "" {
+		return []string{}
+	}
+	var cidrs []string
+	if err := json.Unmarshal([]byte(*enrollment.RetrievalNetworks), &cidrs); err != nil || cidrs == nil {
+		return []string{}
+	}
+	return cidrs
 }

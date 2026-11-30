@@ -336,6 +336,7 @@ func newServiceEnrollmentResponse(e service.ServiceEnrollment) webtypes.ServiceE
 		LastRetrievedAt:      e.LastRetrievedAt,
 		RetrievalCount:       e.RetrievalCount,
 		NotificationEmail:    e.Enrollment.NotificationEmail,
+		RetrievalNetworks:    nilIfEmpty(service.RetrievalNetworksOf(e.Enrollment)),
 	}
 
 	if e.Enrollment.CertificateRequestID != nil {
@@ -558,4 +559,28 @@ func newSourceAddressPolicyResponse(p *service.SourceAddressPolicy) *webtypes.So
 		}
 	}
 	return &webtypes.SourceAddressPolicyResponse{Pin: axis(p.Pin), Retrieval: axis(p.Retrieval)}
+}
+
+// newEnrollmentRetrievalResponse converts one retrieval log row to its wire
+// shape.
+func newEnrollmentRetrievalResponse(r model.EnrollmentRetrieval) webtypes.EnrollmentRetrievalResponse {
+	resp := webtypes.EnrollmentRetrievalResponse{
+		RetrievedAt:       r.RetrievedAt,
+		SourceIP:          r.SourceIP,
+		CertificateSerial: r.CertificateSerial,
+		Succeeded:         r.Succeeded,
+	}
+	if r.Outcome != nil {
+		resp.Outcome = string(*r.Outcome)
+	}
+	return resp
+}
+
+// nilIfEmpty turns an empty list into nil, so an omitempty field is left
+// out rather than sent as [].
+func nilIfEmpty[T any](s []T) []T {
+	if len(s) == 0 {
+		return nil
+	}
+	return s
 }

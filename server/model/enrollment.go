@@ -98,6 +98,19 @@ type Enrollment struct {
 	// forever, so this is claimed with a window rather than once: an attempt
 	// notifies only when this is nil or older than the configured window.
 	LastExpiredAttemptNotifiedAt *time.Time `gorm:"column:last_expired_attempt_notified_at"`
+
+	// RetrievalNetworks is the retrieval lock: a JSON-encoded sorted array
+	// of the CIDRs `service retrieve` may redeem this code from, chosen by
+	// the approver and frozen at approval. Nil or an empty array means no
+	// lock, which every enrollment approved before the column existed has.
+	// Kept out of OptionSet because everything there becomes part of the
+	// certificate.
+	RetrievalNetworks *string `gorm:"column:retrieval_networks"`
+
+	// LastSourceRefusedNotifiedAt is when the owners were last mailed about
+	// a retrieval the lock refused, claimed atomically like
+	// LastExpiredAttemptNotifiedAt. Nil means never.
+	LastSourceRefusedNotifiedAt *time.Time `gorm:"column:last_source_refused_notified_at"`
 }
 
 // TableName overrides GORM's default pluralization to match the migration.
@@ -122,9 +135,30 @@ type EnrollmentRetrieval struct {
 
 	// Succeeded is set once the signed certificate was delivered to the
 	// caller; a false row records a redemption attempt that passed code
-	// validation but failed at signing.
+	// validation but failed, at signing or at the retrieval lock. Outcome
+	// says which.
 	Succeeded bool `gorm:"column:succeeded"`
+
+	// Outcome is why the row exists. Nil for rows written before the column
+	// existed, and while a retrieval is still waiting on the signer.
+	Outcome *RetrievalOutcome `gorm:"column:outcome"`
 }
+
+// RetrievalOutcome is how one `service retrieve` ended.
+type RetrievalOutcome string
+
+const (
+	// RetrievalOutcomeSucceeded is a certificate delivered to the caller.
+	RetrievalOutcomeSucceeded RetrievalOutcome = "succeeded"
+	// RetrievalOutcomeSignFailed is a code that validated and then produced
+	// no certificate: the signer failed or did not answer.
+	RetrievalOutcomeSignFailed RetrievalOutcome = "sign_failed"
+	// RetrievalOutcomeRefusedSource is a code presented from outside the
+	// enrollment's retrieval lock. No certificate was issued, no serial was
+	// allocated (CertificateSerial is 0), and the caller was told the code
+	// does not exist.
+	RetrievalOutcomeRefusedSource RetrievalOutcome = "refused_source"
+)
 
 // TableName overrides GORM's default pluralization to match the migration.
 func (EnrollmentRetrieval) TableName() string { return "enrollment_retrievals" }

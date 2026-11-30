@@ -1060,9 +1060,17 @@ export interface EnrollmentRetrievalResponse {
 	certificate_serial: string;
 	/**
 	 * Succeeded is false for a redemption that passed code validation but
-	 * failed at signing — still worth surfacing: someone held the code.
+	 * failed at signing or at the retrieval lock — still worth surfacing:
+	 * someone held the code.
 	 */
 	succeeded: boolean;
+	/**
+	 * Outcome says how the redemption ended: succeeded, sign_failed, or
+	 * refused_source for one presented from outside the enrollment's
+	 * retrieval lock, which has no certificate and a serial of 0. Absent
+	 * for rows written before outcomes were recorded.
+	 */
+	outcome?: string;
 }
 /**
  * EnrollmentRetrievalsResponse is the retrieval log for one service
@@ -1219,6 +1227,13 @@ export interface ServiceEnrollmentResponse {
 	 * fan out, which is the default. Any holder may change it.
 	 */
 	notification_email?: string;
+	/**
+	 * RetrievalNetworks is the enrollment's retrieval lock: the only
+	 * networks `service retrieve` may redeem its code from. Absent means no
+	 * lock. Never part of a certificate; the pin, if any, is
+	 * Options.SourceAddresses.
+	 */
+	retrieval_networks?: string[];
 }
 /**
  * ServiceEnrollmentsResponse is the caller's own approved service
@@ -1320,6 +1335,13 @@ export interface AdminEnrollmentResponse {
 	 * credential; changing it needs SOC.
 	 */
 	notification_email?: string;
+	/**
+	 * RetrievalNetworks is the enrollment's retrieval lock: the only
+	 * networks `service retrieve` may redeem its code from. Absent means no
+	 * lock. Never part of a certificate; the pin, if any, is
+	 * Options.SourceAddresses.
+	 */
+	retrieval_networks?: string[];
 }
 /**
  * AdminEnrollmentsResponse is one page of all service enrollments, newest

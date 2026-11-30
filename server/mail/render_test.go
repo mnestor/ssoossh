@@ -93,6 +93,20 @@ func samplePayload(t *testing.T, kind notify.Kind) any {
 			CodeExpiredAt:        time.Now().Add(-24 * time.Hour),
 			ServerURL:            "https://ssoossh.example.com",
 		}
+	case notify.KindServiceEnrollmentSourceRefused:
+		return &notify.ServiceEnrollmentSourceRefused{
+			ServiceAccount:       "deploy-bot",
+			RequestID:            "req-123",
+			EnrollmentID:         "enr-456",
+			KeyID:                "alice@example.com",
+			Principals:           []string{"deploy-bot"},
+			PublicKeyFingerprint: "SHA256:abcdef",
+			PublicKeyType:        "ssh-ed25519",
+			SourceIP:             "198.51.100.7",
+			AttemptedAt:          time.Now(),
+			AllowedNetworks:      []string{"203.0.113.0/24"},
+			ServerURL:            "https://ssoossh.example.com",
+		}
 	case notify.KindUserCertificateIssued, notify.KindPAMCertificateIssued, notify.KindConsoleCertificateIssued:
 		// One sample for all three kinds because they render one payload
 		// type. CertificateType is the only field that distinguishes them,

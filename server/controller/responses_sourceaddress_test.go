@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/mnestor/ssoossh/server/model"
 	"github.com/mnestor/ssoossh/server/service"
 	"github.com/mnestor/ssoossh/server/webtypes"
 )
@@ -38,6 +39,33 @@ func TestNewSourceAddressPolicyResponse(t *testing.T) {
 
 			if got := newSourceAddressPolicyResponse(tt.in); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("got %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestNewEnrollmentRetrievalResponse pins how a retrieval row's outcome
+// reaches the wire, including rows written before outcomes existed.
+func TestNewEnrollmentRetrievalResponse(t *testing.T) {
+	t.Parallel()
+
+	refused := model.RetrievalOutcomeRefusedSource
+	tests := []struct {
+		name string
+		in   model.EnrollmentRetrieval
+		want string
+	}{
+		{name: "should carry a recorded outcome", in: model.EnrollmentRetrieval{SourceIP: "198.51.100.7", Outcome: &refused}, want: "refused_source"},
+		{name: "should leave the outcome out for an older row", in: model.EnrollmentRetrieval{SourceIP: "198.51.100.7", Succeeded: true}, want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := newEnrollmentRetrievalResponse(tt.in)
+			if got.Outcome != tt.want || got.SourceIP != tt.in.SourceIP || got.Succeeded != tt.in.Succeeded {
+				t.Errorf("got %+v, want outcome %q and the row's address and success", got, tt.want)
 			}
 		})
 	}

@@ -190,6 +190,35 @@ type ServiceEnrollmentExpiredAttempt struct {
 	ServerURL string `json:"server_url"`
 }
 
+// ServiceEnrollmentSourceRefused is the payload for
+// KindServiceEnrollmentSourceRefused.
+//
+// The caller was told the code does not exist, the same answer an unknown
+// code gets, so the distinction reaches only the people this is sent to. The
+// code itself is never in the payload: it is a bearer credential.
+type ServiceEnrollmentSourceRefused struct {
+	Reader
+
+	ServiceAccount string   `json:"service_account"`
+	RequestID      string   `json:"request_id,omitempty"`
+	EnrollmentID   string   `json:"enrollment_id"`
+	KeyID          string   `json:"key_id"`
+	Principals     []string `json:"principals"`
+
+	PublicKeyFingerprint string `json:"public_key_fingerprint"`
+	PublicKeyType        string `json:"public_key_type"`
+
+	SourceIP    string    `json:"source_ip"`
+	AttemptedAt time.Time `json:"attempted_at"`
+
+	// AllowedNetworks is the enrollment's retrieval lock, so the reader can
+	// tell at a glance whether the refused address is near what was
+	// approved (a job that moved) or nowhere near it (a code that walked).
+	AllowedNetworks []string `json:"allowed_networks"`
+
+	ServerURL string `json:"server_url"`
+}
+
 // CertificateIssued is the payload for KindUserCertificateIssued,
 // KindPAMCertificateIssued and KindConsoleCertificateIssued: the "was this
 // you?" message.

@@ -1247,6 +1247,7 @@ func (s *CertRequestService) approveServiceEnrollment(ctx context.Context, req m
 			// The approver's choice, recorded even when empty, so the
 			// audit trail shows a pin was offered and declined.
 			"source_address_pin": sources.pin,
+			"retrieval_networks": sources.retrieval,
 		},
 	}
 
@@ -1294,6 +1295,7 @@ func (s *CertRequestService) approveServiceEnrollment(ctx context.Context, req m
 			ExpiresAt:                  expiresAt,
 			CertificateDurationSeconds: &certDurationSeconds,
 			NotificationEmail:          notificationEmail,
+			RetrievalNetworks:          sources.retrievalJSON(),
 		}
 		if err := tx.Create(enrollment).Error; err != nil {
 			return fmt.Errorf("failed to create enrollment: %w", err)

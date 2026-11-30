@@ -407,3 +407,53 @@ func (s sourceSelections) applyPin(narrowed RequestedOptions) RequestedOptions {
 	}
 	return narrowed
 }
+
+// retrievalJSON is the retrieval lock as stored on the enrollment, or nil
+// for no lock.
+func (s sourceSelections) retrievalJSON() *string {
+	if len(s.retrieval) == 0 {
+		return nil
+	}
+	b, err := json.Marshal(s.retrieval)
+	if err != nil {
+		// not covered: a []string, so json.Marshal cannot fail on it.
+		return nil
+	}
+	v := string(b)
+	return &v
+}
+
+// retrievalLockPermits reports whether sourceIP may redeem an enrollment
+// whose stored lock is stored. No lock permits everything, whatever the
+// current configuration says: configuration governs what may be approved,
+// never a decision already made. A lock that does not decode refuses
+// everything, since reading it as no lock would silently lift a
+// restriction somebody chose; an address that does not parse is refused by
+// any lock.
+func retrievalLockPermits(stored *string, sourceIP string) (bool, error) {
+	if stored == nil || *stored == "" {
+		return true, nil
+	}
+	var cidrs []string
+	if err := json.Unmarshal([]byte(*stored), &cidrs); err != nil {
+		return false, fmt.Errorf("decode retrieval lock: %w", err)
+	}
+	if len(cidrs) == 0 {
+		return true, nil
+	}
+	addr, err := netip.ParseAddr(sourceIP)
+	if err != nil {
+		return false, nil
+	}
+	addr = addr.WithZone("").Unmap()
+	for _, c := range cidrs {
+		n, err := netip.ParsePrefix(c)
+		if err != nil {
+			return false, fmt.Errorf("decode retrieval lock: %q: %w", c, err)
+		}
+		if n.Contains(addr) {
+			return true, nil
+		}
+	}
+	return false, nil
+}

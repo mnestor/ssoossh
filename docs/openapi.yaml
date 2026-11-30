@@ -1151,6 +1151,16 @@ components:
         retrieval_count:
           description: RetrievalCount counts every logged redemption attempt.
           type: integer
+        retrieval_networks:
+          description: |-
+            RetrievalNetworks is the enrollment's retrieval lock: the only
+            networks `service retrieve` may redeem its code from. Absent means no
+            lock. Never part of a certificate; the pin, if any, is
+            Options.SourceAddresses.
+          items:
+            type: string
+          type: array
+          uniqueItems: false
         service_account:
           description: |-
             ServiceAccount is the account this code was approved for, and who owns
@@ -2370,6 +2380,13 @@ components:
             and for the same reason.
           example: "0"
           type: string
+        outcome:
+          description: |-
+            Outcome says how the redemption ended: succeeded, sign_failed, or
+            refused_source for one presented from outside the enrollment's
+            retrieval lock, which has no certificate and a serial of 0. Absent
+            for rows written before outcomes were recorded.
+          type: string
         retrieved_at:
           type: string
         source_ip:
@@ -2377,7 +2394,8 @@ components:
         succeeded:
           description: |-
             Succeeded is false for a redemption that passed code validation but
-            failed at signing — still worth surfacing: someone held the code.
+            failed at signing or at the retrieval lock — still worth surfacing:
+            someone held the code.
           type: boolean
       required:
       - certificate_serial
@@ -4217,6 +4235,16 @@ components:
             RetrievalCount counts every logged redemption attempt, including
             those that failed at signing — someone held the code either way.
           type: integer
+        retrieval_networks:
+          description: |-
+            RetrievalNetworks is the enrollment's retrieval lock: the only
+            networks `service retrieve` may redeem its code from. Absent means no
+            lock. Never part of a certificate; the pin, if any, is
+            Options.SourceAddresses.
+          items:
+            type: string
+          type: array
+          uniqueItems: false
         service_account:
           description: |-
             ServiceAccount is the account this code was approved for, and who

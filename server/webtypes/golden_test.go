@@ -280,6 +280,7 @@ func fullFixtures() map[string]any {
 				SourceIP:          "198.51.100.44",
 				CertificateSerial: 7346115228134082560,
 				Succeeded:         true,
+				Outcome:           "succeeded",
 			}},
 			// Deliberately larger than the page: the truncated case is the
 			// one the frontend has to render differently.
@@ -304,6 +305,7 @@ func fullFixtures() map[string]any {
 			LastRetrievedAt:         &issuedAt,
 			RetrievalCount:          17,
 			NotificationEmail:       "backups@example.org",
+			RetrievalNetworks:       []string{"198.51.100.0/24"},
 		},
 		"certificate": webtypes.CertificateResponse{
 			ID:           "6d5c4b3a-2f1e-4d0c-9b8a-7f6e5d4c3b2a",

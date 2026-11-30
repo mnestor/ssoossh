@@ -136,6 +136,7 @@ table enrollment_retrievals
   column certificate_serial type=INTEGER nullable=false pk=false default=<none>
   column enrollment_id type=TEXT nullable=false pk=false default=<none>
   column id type=TEXT nullable=false pk=true default=<none>
+  column outcome type=TEXT nullable=true pk=false default=<none>
   column retrieved_at type=DATETIME nullable=false pk=false default=<none>
   column source_ip type=TEXT nullable=false pk=false default=''
   column succeeded type=INTEGER nullable=false pk=false default=0
@@ -153,11 +154,13 @@ table enrollments
   column id type=TEXT nullable=false pk=true default=<none>
   column key_id type=TEXT nullable=false pk=false default=''
   column last_expired_attempt_notified_at type=DATETIME nullable=true pk=false default=<none>
+  column last_source_refused_notified_at type=DATETIME nullable=true pk=false default=<none>
   column notification_email type=TEXT nullable=false pk=false default=''
   column option_set type=TEXT nullable=false pk=false default=''
   column principals type=TEXT nullable=false pk=false default=''
   column public_key type=TEXT nullable=false pk=false default=<none>
   column redeemed_at type=DATETIME nullable=true pk=false default=<none>
+  column retrieval_networks type=TEXT nullable=true pk=false default=<none>
   column service_account type=TEXT nullable=false pk=false default=''
   column user_id type=TEXT nullable=false pk=false default=<none>
   fk certificate_request_id -> certificate_requests.id on_delete=NO ACTION on_update=NO ACTION

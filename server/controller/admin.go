@@ -1389,6 +1389,7 @@ func (a *adminController) listEnrollmentsHandler(g *gin.Context) {
 			RetrievalCount:       row.RetrievalCount,
 			LastRetrievedAt:      row.LastRetrievedAt,
 			NotificationEmail:    row.Enrollment.NotificationEmail,
+			RetrievalNetworks:    nilIfEmpty(service.RetrievalNetworksOf(row.Enrollment)),
 		}
 		if row.Enrollment.RedeemedAt != nil {
 			resp.FirstRedeemedAt = row.Enrollment.RedeemedAt
@@ -1448,12 +1449,7 @@ func (a *adminController) getEnrollmentDetailHandler(g *gin.Context) {
 	// Build retrievals response
 	retrievals := make([]webtypes.EnrollmentRetrievalResponse, 0, len(detail.Retrievals.Retrievals))
 	for _, r := range detail.Retrievals.Retrievals {
-		retrievals = append(retrievals, webtypes.EnrollmentRetrievalResponse{
-			RetrievedAt:       r.RetrievedAt,
-			SourceIP:          r.SourceIP,
-			CertificateSerial: r.CertificateSerial,
-			Succeeded:         r.Succeeded,
-		})
+		retrievals = append(retrievals, newEnrollmentRetrievalResponse(r))
 	}
 
 	resp := webtypes.AdminEnrollmentResponse{
@@ -1469,6 +1465,7 @@ func (a *adminController) getEnrollmentDetailHandler(g *gin.Context) {
 		ExpiresAt:            detail.Enrollment.ExpiresAt,
 		RetrievalCount:       detail.Retrievals.Total,
 		NotificationEmail:    detail.Enrollment.NotificationEmail,
+		RetrievalNetworks:    nilIfEmpty(service.RetrievalNetworksOf(detail.Enrollment)),
 	}
 	if detail.Enrollment.RedeemedAt != nil {
 		resp.FirstRedeemedAt = detail.Enrollment.RedeemedAt

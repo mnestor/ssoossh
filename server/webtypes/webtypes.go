@@ -211,8 +211,15 @@ type EnrollmentRetrievalResponse struct {
 	CertificateSerial uint64 `json:"certificate_serial,string" tstype:"string" validate:"required"`
 
 	// Succeeded is false for a redemption that passed code validation but
-	// failed at signing — still worth surfacing: someone held the code.
+	// failed at signing or at the retrieval lock — still worth surfacing:
+	// someone held the code.
 	Succeeded bool `json:"succeeded" validate:"required"`
+
+	// Outcome says how the redemption ended: succeeded, sign_failed, or
+	// refused_source for one presented from outside the enrollment's
+	// retrieval lock, which has no certificate and a serial of 0. Absent
+	// for rows written before outcomes were recorded.
+	Outcome string `json:"outcome,omitempty"`
 }
 
 // EnrollmentRetrievalsResponse is the retrieval log for one service
@@ -349,6 +356,12 @@ type ServiceEnrollmentResponse struct {
 	// instead of to every holder of the service account. Empty means they
 	// fan out, which is the default. Any holder may change it.
 	NotificationEmail string `json:"notification_email,omitempty"`
+
+	// RetrievalNetworks is the enrollment's retrieval lock: the only
+	// networks `service retrieve` may redeem its code from. Absent means no
+	// lock. Never part of a certificate; the pin, if any, is
+	// Options.SourceAddresses.
+	RetrievalNetworks []string `json:"retrieval_networks,omitempty"`
 }
 
 // ServiceEnrollmentsResponse is the caller's own approved service
@@ -432,6 +445,12 @@ type AdminEnrollmentResponse struct {
 	// fan out. Visible to auditors because it decides who hears about a
 	// credential; changing it needs SOC.
 	NotificationEmail string `json:"notification_email,omitempty"`
+
+	// RetrievalNetworks is the enrollment's retrieval lock: the only
+	// networks `service retrieve` may redeem its code from. Absent means no
+	// lock. Never part of a certificate; the pin, if any, is
+	// Options.SourceAddresses.
+	RetrievalNetworks []string `json:"retrieval_networks,omitempty"`
 }
 
 // AdminEnrollmentsResponse is one page of all service enrollments, newest
