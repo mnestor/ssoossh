@@ -153,7 +153,9 @@ export interface RequestedOptions {
 	force_command?: string;
 	/**
 	 * SourceAddresses are the caller's own interface addresses, unioned
-	 * server-side with the address the request was observed from.
+	 * server-side with the address the request was observed from. Each is
+	 * a bare address ("10.1.1.5") or an address with its interface's
+	 * prefix length, host bits kept ("10.1.1.5/24").
 	 */
 	source_addresses?: string[];
 	/**

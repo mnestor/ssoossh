@@ -96,8 +96,15 @@ func runServiceEnroll(ctx context.Context, root *RootCommand, out, errOut io.Wri
 	// here would silently change what every existing enrollment gets. The
 	// server applies the type ceiling and the grant axis regardless, so
 	// this is a request rather than a claim.
+	//
+	// The host's own interface addresses go with it, each with its prefix
+	// length, as the candidates the approver picks a source-address pin
+	// from. Under NAT they are the addresses target hosts will see, which
+	// the address ssoosshd observes is not. They restrict nothing on their
+	// own: only the approver's selection does.
 	pending, err := root.API().CreateServiceEnrollment(ctx, publicKey, api.RequestedOptions{
-		Extensions: extensions,
+		Extensions:      extensions,
+		SourceAddresses: api.LocalInterfaceAddresses(),
 	})
 	if err != nil {
 		return fmt.Errorf("request enrollment: %w", err)
