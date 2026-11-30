@@ -5,7 +5,6 @@ package harness
 import (
 	"testing"
 
-	"github.com/glebarez/sqlite"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -32,7 +31,7 @@ func (s *Server) OpenDB(t *testing.T) *gorm.DB {
 	default:
 		// busy_timeout because ssoosshd holds the same file open and may be
 		// mid-write when a seed lands.
-		dialector = sqlite.Open("file:" + s.db.dsn + "?_pragma=busy_timeout(5000)")
+		dialector = dbtime.OpenSQLite("file:" + s.db.dsn + "?_pragma=busy_timeout(5000)")
 	}
 
 	db, err := gorm.Open(dialector, &gorm.Config{

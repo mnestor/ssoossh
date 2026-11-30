@@ -15,7 +15,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
@@ -79,7 +78,7 @@ func openDB(path string) (*gorm.DB, error) {
 	if path == "" {
 		return nil, errors.New("-db is required")
 	}
-	db, err := gorm.Open(sqlite.Open("file:"+filepath.Clean(path)+"?_pragma=busy_timeout(10000)"), &gorm.Config{
+	db, err := gorm.Open(dbtime.OpenSQLite("file:"+filepath.Clean(path)+"?_pragma=busy_timeout(10000)"), &gorm.Config{
 		TranslateError: true,
 		NowFunc:        dbtime.NowFunc,
 		Logger:         logger.Discard,
