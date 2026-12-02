@@ -18,6 +18,7 @@ import (
 
 	"github.com/mnestor/ssoossh/server/certmsg"
 	"github.com/mnestor/ssoossh/server/config"
+	"github.com/mnestor/ssoossh/server/health"
 	"github.com/mnestor/ssoossh/server/job"
 	"github.com/mnestor/ssoossh/server/pubsub"
 	"github.com/mnestor/ssoossh/server/signer"
@@ -33,6 +34,10 @@ type app struct {
 	svc        *services
 	router     *Server
 	scheduler  *job.Scheduler
+
+	// readiness runs this mode's dependency checks for /readyz on the main
+	// listener and on the health listener. Set by initReadiness.
+	readiness *health.Checker
 
 	// stopSessionCleanup stops the session store's periodic-cleanup
 	// goroutine. Set while building the router (initEngine); registered as a
@@ -215,6 +220,9 @@ func BootstrapServe(cmd *cobra.Command, mode ServerMode) error {
 		return fmt.Errorf("failed to register scheduled jobs: %w", err)
 	}
 
+	// Before the router: its /readyz reads the same checker.
+	a.initReadiness(mode)
+
 	// Init the router
 	a.router, err = a.initRouter()
 	if err != nil {
@@ -224,6 +232,14 @@ func BootstrapServe(cmd *cobra.Command, mode ServerMode) error {
 	// Stop the session store's cleanup goroutine on shutdown (set while
 	// building the router). Add is nil-safe if a mode ever skips the router.
 	shutdowns.Add(a.stopSessionCleanup)
+
+	healthService, err := a.initHealthListener()
+	if err != nil {
+		return err
+	}
+	if healthService != nil {
+		serviceRunners = append(serviceRunners, healthService)
+	}
 
 	// Blocks until the context is canceled or a service ends.
 	return runServices(ctx, serviceRunners, shutdowns)
@@ -296,6 +312,17 @@ func BootstrapSigner(cmd *cobra.Command) error {
 	serviceRunners = append(serviceRunners, a.pubSub.Run)
 	// Add the announcer to serviceRunners
 	serviceRunners = append(serviceRunners, announcer.Run)
+
+	// Sign mode has no main listener, so the health listener is the only
+	// way to probe it.
+	a.initReadiness(SignerModeOnly)
+	healthService, err := a.initHealthListener()
+	if err != nil {
+		return err
+	}
+	if healthService != nil {
+		serviceRunners = append(serviceRunners, healthService)
+	}
 
 	// Blocks until the context is canceled or a service ends.
 	return runServices(ctx, serviceRunners, shutdowns)

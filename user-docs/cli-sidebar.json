@@ -121,6 +121,10 @@
         ]
       },
       {
+        "label": "healthcheck",
+        "slug": "reference/cli/ssoosshd/healthcheck"
+      },
+      {
         "label": "identity",
         "items": [
           {

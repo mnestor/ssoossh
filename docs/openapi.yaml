@@ -991,6 +991,17 @@ components:
       required:
       - data
       type: object
+    openapidoc.ReadyPayload:
+      properties:
+        status:
+          enum:
+          - ready
+          - not ready
+          example: ready
+          type: string
+      required:
+      - status
+      type: object
     openapidoc.RequestDetailEnvelope:
       properties:
         data:
@@ -8032,6 +8043,30 @@ paths:
                 type: string
           description: pong
       summary: Liveness probe, plain text
+  /readyz:
+    get:
+      description: |-
+        200 when this instance can serve requests: its database answers and,
+        on a NATS backend, both broker connections are up; in full mode its
+        CA key also signs. 503 otherwise. Registered ahead of the server-name
+        check, like /healthz. Which check failed is reported only on the local
+        health listener (health.listen).
+
+        Like /healthz, it does not use the {data, error} envelope.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/openapidoc.ReadyPayload'
+          description: Ready
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/openapidoc.ReadyPayload'
+          description: Not ready
+      summary: Readiness probe
 tags:
 - description: Called by the ssoossh client, unauthenticated
   name: client

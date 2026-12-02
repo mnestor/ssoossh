@@ -24,6 +24,7 @@ ssoosshd [command] [flags]
 | Command | Description |
 | --- | --- |
 | [`ssoosshd config`](/ssoossh/reference/cli/ssoosshd/config/) | Configuration tools. |
+| [`ssoosshd healthcheck`](/ssoossh/reference/cli/ssoosshd/healthcheck/) | Probe a running ssoosshd's health listener. |
 | [`ssoosshd identity`](/ssoossh/reference/cli/ssoosshd/identity/) | Identity provider tools. |
 | [`ssoosshd ldap`](/ssoossh/reference/cli/ssoosshd/ldap/) | Directory tools. |
 | [`ssoosshd serve`](/ssoossh/reference/cli/ssoosshd/serve/) | Start the ssoosshd server in the specified mode. |

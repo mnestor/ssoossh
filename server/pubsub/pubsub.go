@@ -509,3 +509,33 @@ func (p *PubSub) Close(context.Context) error {
 
 	return nil
 }
+
+// statusReporter is the part of a NATS connection Check reads.
+type statusReporter interface {
+	Status() natsgo.Status
+}
+
+// Check is the readiness check for the broker: it fails while either NATS
+// connection is anything but connected (reconnecting, closed, draining),
+// which is when a publish fails at once and a signing job cannot be
+// delivered. The in-process backend has no connection to lose.
+func (p *PubSub) Check(context.Context) error {
+	if p.pubConn == nil && p.subConn == nil {
+		return nil
+	}
+	return checkConnections(p.pubConn, p.subConn)
+}
+
+// checkConnections names the first of the publisher and subscriber
+// connections that is not connected.
+func checkConnections(pub, sub statusReporter) error {
+	for _, c := range []struct {
+		role string
+		conn statusReporter
+	}{{"publisher", pub}, {"subscriber", sub}} {
+		if status := c.conn.Status(); status != natsgo.CONNECTED {
+			return fmt.Errorf("NATS %s connection is %s", c.role, status)
+		}
+	}
+	return nil
+}

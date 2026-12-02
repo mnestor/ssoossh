@@ -195,6 +195,10 @@ func newServerConfig(t *testing.T, idp *IdentityProvider, opts ServerOptions) (c
 
 	port := freePort(t)
 	baseURL = fmt.Sprintf("http://127.0.0.1:%d", port)
+	// Every server gets its own health listener port: the default,
+	// 127.0.0.1:8081, would let only one of the several processes a
+	// multi-instance or split test starts come up.
+	healthPort := freePort(t)
 
 	sshKeyPEM, caPublicKey := generateCAKey(t)
 
@@ -203,6 +207,7 @@ func newServerConfig(t *testing.T, idp *IdentityProvider, opts ServerOptions) (c
 		ServerName:              "127.0.0.1",
 		Address:                 "127.0.0.1",
 		Port:                    port,
+		HealthPort:              healthPort,
 		ClientID:                harnessClientID,
 		ClientSecret:            harnessClientSecret,
 		ProviderURL:             idp.URL(),
@@ -434,6 +439,7 @@ type serverConfigData struct {
 	ServerName              string
 	Address                 string
 	Port                    int
+	HealthPort              int
 	ClientID                string
 	ClientSecret            string
 	ProviderURL             string
@@ -503,6 +509,9 @@ func renderServerConfig(d serverConfigData) string {
 	fmt.Fprintf(&b, "db:\n")
 	fmt.Fprintf(&b, "  provider: %s\n", d.DB.provider)
 	fmt.Fprintf(&b, "  connection_string: %q\n", d.DB.dsn)
+
+	fmt.Fprintf(&b, "health:\n")
+	fmt.Fprintf(&b, "  listen: \"127.0.0.1:%d\"\n", d.HealthPort)
 
 	fmt.Fprintf(&b, "production: false\n")
 	fmt.Fprintf(&b, "logging:\n")

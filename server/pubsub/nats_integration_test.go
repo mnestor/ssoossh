@@ -474,3 +474,13 @@ func TestNATSConnections(t *testing.T) {
 		})
 	}
 }
+
+func TestCheck_ShouldPassWhileBothNATSConnectionsAreUp(t *testing.T) {
+	pki := newTestPKI(t, t.TempDir())
+	url := startNATS(t, pki)
+	ps := newNATSPubSub(t, url, pki)
+
+	if err := ps.Check(context.Background()); err != nil {
+		t.Errorf("got %v, want nil against a live broker", err)
+	}
+}

@@ -327,3 +327,5 @@ branding.support_label =
 fips = 
 multi_instance = false
 version.mode = show
+health.listen = 127.0.0.1:8081
+health.check_timeout = 3s

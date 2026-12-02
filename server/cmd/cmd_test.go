@@ -126,6 +126,8 @@ func writeServerTestConfig(t *testing.T) string {
   address: 127.0.0.1
   port: 0
   public_url: https://ssoossh.example.com
+health:
+  listen: 127.0.0.1:0
 authentication:
   client_id: test-client
   provider_url: "` + oidcSrv.URL + `"

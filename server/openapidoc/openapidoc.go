@@ -108,6 +108,11 @@ type HealthPayload struct {
 	Status string `json:"status" validate:"required" example:"ok"`
 }
 
+// ReadyPayload is GET /readyz's body, unwrapped like HealthPayload.
+type ReadyPayload struct {
+	Status string `json:"status" validate:"required" enums:"ready,not ready" example:"ready"`
+}
+
 // LogoutEnvelope is POST /auth/logout's body.
 type LogoutEnvelope struct {
 	Data  LogoutPayload `json:"data" validate:"required"`

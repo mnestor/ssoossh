@@ -438,6 +438,10 @@ about whether it reached NATS -- the broker connection happens after it. For
 that, and for the subscription that actually matters, set `logging.level:
 info` as the example above does and compare against
 [step 7](#7-start-in-order).
+`ssoosshd -c /etc/ssoossh/signer.yaml healthcheck` answers part of that
+without the log: it exits 0 once the signer's NATS connections are up and its
+CA key signs ([Health checks](/ssoossh/operations/health-checks/)). The
+subscription itself still shows only in the log.
 
 A failure before or during the broker connection goes to stderr and exits
 non-zero at any level:
@@ -554,6 +558,12 @@ have to do is name itself in
 [`http.trusted_proxies`](/ssoossh/reference/config/http/#trusted_proxies) and
 not buffer the certificate event stream --
 [TLS and reverse proxies](/ssoossh/operations/tls-and-proxy/).
+
+Health-check the API instances on `/readyz`, not `/healthz`: it answers 503
+while an instance has lost the database or either NATS connection, which is
+when it should get no requests. Signers have no main listener; probe them
+with `ssoosshd healthcheck`. See
+[Health checks](/ssoossh/operations/health-checks/).
 
 ## The CA public-key registry has a clock
 
