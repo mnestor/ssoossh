@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptrace"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/mnestor/ssoossh/internal/apitypes"
@@ -59,14 +61,20 @@ var errStreamEnded = errors.New("certificate request events stream ended without
 // waiting, bounded only by ctx. So does a connect refused with a status
 // that says to come back (see retryableConnect).
 //
+// A connection that took the request and then failed before answering is
+// the same drop. ssoosshd sends nothing until the request is decided, so a
+// server that dies mid-wait, or a path a lost HTTP/2 ping proved dead,
+// ends the call before any response at all.
+//
 // Any other refusal is definitive and returned as it is: ssoosshd's 404 for
 // an unknown request ID, its 410 for a certificate no longer available, and
-// a transport error. The last is a deliberate choice rather than the
-// obvious one — the request is probably still pending server-side, so
-// retrying would sometimes work. But this code runs inside sudo with
-// nothing on the terminal to say why it is waiting, and "connection
-// refused" now is worth more to whoever is standing there than the same
-// answer a minute from now.
+// a transport error before the request was sent (no name, refused, TLS,
+// dial timeout). The last is a deliberate choice rather than the obvious
+// one: the request is probably still pending server-side, so retrying
+// would sometimes work. But this code runs inside sudo with nothing on the
+// terminal to say why it is waiting, and "connection refused" now is worth
+// more to whoever is standing there than the same answer a minute from
+// now.
 //
 // transport is the caller's, built by newTransport so the stream gets the
 // same TLS and proxy settings as every other call.
@@ -120,9 +128,25 @@ func readOutcome(ctx context.Context, client *http.Client, eventsURL string) (*C
 	// outcome, or none at all, forever.
 	req.Header.Set("Cache-Control", "no-cache")
 
+	// Whether the request reached a server decides what a transport error
+	// means: before, nothing is listening (definitive); after, a server
+	// took the wait and the connection died under it (a drop).
+	var sent atomic.Bool
+	req = req.WithContext(httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{
+		WroteRequest: func(info httptrace.WroteRequestInfo) {
+			if info.Err == nil {
+				sent.Store(true)
+			}
+		},
+	}))
+
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("connect to the approval stream: %w", describeTransport(req.URL.Scheme+"://"+req.URL.Host, 0, connUnknown, err))
+		err = describeTransport(req.URL.Scheme+"://"+req.URL.Host, 0, connUnknown, err)
+		if sent.Load() && ctx.Err() == nil {
+			return nil, fmt.Errorf("%w: %w", errStreamEnded, err)
+		}
+		return nil, fmt.Errorf("connect to the approval stream: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
