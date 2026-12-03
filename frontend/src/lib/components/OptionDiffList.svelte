@@ -33,7 +33,7 @@
 		{#each entries as entry, index (index)}
 			<li class="flex flex-wrap items-center gap-2 text-sm">
 				<code
-					class="rounded px-2 py-0.5 font-mono text-xs {styles[entry.status]}"
+					class="rounded px-2 py-0.5 font-mono text-xs wrap-anywhere {styles[entry.status]}"
 					data-testid="option-{entry.status}"
 				>
 					{entry.label}{#if entry.value}: {entry.value}{/if}

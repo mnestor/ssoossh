@@ -458,12 +458,15 @@
 	);
 
 	// Whether the simplified page shows the critical options. It drops them
-	// when nothing was trimmed, but a trimmed one changes what the
-	// certificate does, so then the whole list shows, struck through like
-	// the extensions: the cut has to be visible before anyone approves
-	// (SSOOSSH.md), and the narrowed warning points at it.
-	const trimmedCriticalOptions = $derived(
-		criticalOptions.filter((entry) => entry.status === 'trimmed')
+	// when they change nothing a person needs to weigh. A trimmed one changes
+	// what the certificate does, so then the whole list shows, struck through
+	// like the extensions: the cut has to be visible before anyone approves
+	// (SSOOSSH.md), and the narrowed warning points at it. A granted
+	// force-command is the only thing the certificate will run, and approving
+	// it as sent is the whole of the approver's choice about it, so it shows
+	// too.
+	const showCriticalOptionsWhenSimplified = $derived(
+		criticalOptions.some((entry) => entry.status === 'trimmed' || entry.label === 'force-command')
 	);
 
 	// An expired request has its own notice at the simplified level, both
@@ -819,7 +822,7 @@
 					{/if}
 				</div>
 
-				{#if !simplified || trimmedCriticalOptions.length > 0}
+				{#if !simplified || showCriticalOptionsWhenSimplified}
 					<div>
 						<SectionLabel>Critical options</SectionLabel>
 						<OptionDiffList entries={criticalOptions} emptyLabel="No critical options requested." />

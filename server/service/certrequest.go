@@ -417,6 +417,10 @@ func (s *CertRequestService) CreateRequest(ctx context.Context, p NewCertRequest
 		}
 	}
 
+	if err := checkRequestedForceCommand(policy, p); err != nil {
+		return CreatedRequest{}, err
+	}
+
 	// Union the server-observed source address into the caller's own reported
 	// SourceAddresses before persisting, so the stored value is the complete set
 	// https://mnestor.github.io/ssoossh/internals/design-brief/'s
@@ -877,10 +881,17 @@ func (s *CertRequestService) lookupDecision(ctx context.Context, requestID strin
 //   - Extensions are narrowed to the intersection of requested and
 //     configured-permitted (server config is always the outer bound — see
 //     https://mnestor.github.io/ssoossh/internals/invariants/).
-//   - ForceCommand and SourceAddresses are dropped entirely: granting an
-//     unbounded client-requested critical option would violate the same
-//     hard constraint. A service certificate's source-address option comes
-//     only from the approver's pin, bounded by
+//   - ForceCommand is granted exactly as requested on a service certificate,
+//     and is not bounded by config: the enroller names the command and the
+//     approver approves it as sent or denies the request
+//     (https://mnestor.github.io/ssoossh/concepts/service-certificates/#restricting-what-its-certificates-run).
+//     It is never trimmed, since dropping a restriction would issue a wider
+//     certificate than was asked for; CreateRequest refuses one on every
+//     other type instead.
+//   - SourceAddresses are dropped: what the client reported is where the
+//     request came from, not a request for the option. A service
+//     certificate's source-address option comes only from the approver's
+//     pin, bounded by
 //     cert_options.service.source_address.pin (see sourceSelections.applyPin),
 //     or from lifetime_policy's pin_source_address.
 //   - NoTouchRequired is only ever granted for CertificateTypeService, per
