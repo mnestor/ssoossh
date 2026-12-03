@@ -282,6 +282,17 @@ func BootstrapSigner(cmd *cobra.Command) error {
 	logStarting(ctx, SignerModeOnly)
 	shutdowns.Add(shutdownFns...)
 
+	// Sign mode has no main listener, so the health listener is the only
+	// way to probe it. It binds before the broker connection: a taken port
+	// must stop the start before the signer subscribes and logs that it is
+	// listening. Nothing is served until runServices, so the checks never
+	// see the broker or CA key before they exist.
+	a.initReadiness(SignerModeOnly)
+	healthService, err := a.initHealthListener()
+	if err != nil {
+		return err
+	}
+
 	// Build the pub/sub broker connection (NATS only at this point)
 	a.pubSub, err = a.initPubSub()
 	if err != nil {
@@ -313,13 +324,6 @@ func BootstrapSigner(cmd *cobra.Command) error {
 	// Add the announcer to serviceRunners
 	serviceRunners = append(serviceRunners, announcer.Run)
 
-	// Sign mode has no main listener, so the health listener is the only
-	// way to probe it.
-	a.initReadiness(SignerModeOnly)
-	healthService, err := a.initHealthListener()
-	if err != nil {
-		return err
-	}
 	if healthService != nil {
 		serviceRunners = append(serviceRunners, healthService)
 	}
