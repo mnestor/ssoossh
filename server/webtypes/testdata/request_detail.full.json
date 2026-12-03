@@ -72,6 +72,8 @@
       "mode": "required",
       "max_expansion_ipv4": 24,
       "max_expansion_ipv6": 64,
+      "default_prefix_ipv4": 32,
+      "default_prefix_ipv6": 128,
       "allowed_networks": [
         "10.0.0.0/8"
       ],
@@ -81,6 +83,8 @@
       "mode": "optional",
       "max_expansion_ipv4": 28,
       "max_expansion_ipv6": 96,
+      "default_prefix_ipv4": 30,
+      "default_prefix_ipv6": 112,
       "allowed_networks": [
         "203.0.113.0/24"
       ],

@@ -31,12 +31,32 @@ export interface SourceCandidate {
 	family: 4 | 6;
 }
 
-/** One row of a picker as the approver has set it. */
-export interface PickerRow {
-	address: string;
-	checked: boolean;
-	/** The CIDR the approver typed or accepted for this row. */
+/**
+ * One row group of the source-address table: the addresses the request
+ * carried on one reported link, or a lone address with no link.
+ */
+export interface SourceRow {
+	/** The reported link, masked, or the single host when none was reported. */
+	key: string;
+	/** True for one address the client reported no link for. */
+	lone: boolean;
+	members: SourceCandidate[];
+}
+
+/**
+ * One axis's settings for one row group, as the approver has set them.
+ * Each checked address is sent as its own network, unless the row is
+ * switched to its whole subnet, which is then sent instead.
+ */
+export interface AxisRow {
+	/** Whether this axis sends the row's subnet instead of its checked hosts. */
+	whole: boolean;
+	/** The subnet this axis offers for the row, as accepted or typed. */
 	value: string;
+	/** Per member: whether its own network is sent. */
+	checked: boolean[];
+	/** Per member: its own network, the host unless default_prefix widens it. */
+	values: string[];
 }
 
 /** familyBits is an address family's width. */
@@ -270,15 +290,12 @@ function floorFor(policy: SourceAddressAxisResponse, family: 4 | 6): number {
 }
 
 /**
- * defaultNetwork is a row's prefilled value: the host's reported link when
- * it is within the ceiling, the widest network the ceiling allows around
- * the address when the link is wider, or the single host when no link was
- * reported.
+ * subnetFor is the subnet a candidate's row is formed on: the host's
+ * reported link when it is within the ceiling, the widest network the
+ * ceiling allows around the address when the link is wider, or the single
+ * host when no link was reported.
  */
-export function defaultNetwork(
-	candidate: SourceCandidate,
-	policy: SourceAddressAxisResponse
-): string {
+export function subnetFor(candidate: SourceCandidate, policy: SourceAddressAxisResponse): string {
 	const address = parseAddress(candidate.address);
 	if (!address) {
 		return candidate.address;
@@ -296,22 +313,123 @@ export function defaultNetwork(
 }
 
 /**
+ * defaultNetwork is an address's own prefilled network: the configured
+ * default prefix around it (the single host unless configured otherwise),
+ * or the reported link when that is narrower.
+ */
+export function defaultNetwork(
+	candidate: SourceCandidate,
+	policy: SourceAddressAxisResponse
+): string {
+	const address = parseAddress(candidate.address);
+	if (!address) {
+		return candidate.address;
+	}
+	const configured = address.family === 4 ? policy.default_prefix_ipv4 : policy.default_prefix_ipv6;
+	const link = candidate.link ? parseNetwork(candidate.link) : null;
+	const bits = Math.max(configured || familyBits(address.family), link?.bits ?? 0);
+	return formatNetwork({
+		family: address.family,
+		value: mask(address.value, bits, address.family),
+		bits
+	});
+}
+
+/** linkKey is the row a candidate belongs to: its masked link, or its host. */
+function linkKey(candidate: SourceCandidate): string {
+	const link = candidate.link ? parseNetwork(candidate.link) : null;
+	if (link) {
+		return formatNetwork(link);
+	}
+	return `${candidate.address}/${familyBits(candidate.family)}`;
+}
+
+/**
+ * sourceRows puts the candidates on one reported link into one row group,
+ * in the order each link first appears, so a host's addresses read as a
+ * network and its hosts rather than as a flat list.
+ */
+export function sourceRows(candidates: SourceCandidate[]): SourceRow[] {
+	const rows: SourceRow[] = [];
+	for (const candidate of candidates) {
+		const key = linkKey(candidate);
+		const row = rows.find((r) => r.key === key);
+		if (row) {
+			row.members.push(candidate);
+			row.lone = false;
+		} else {
+			rows.push({ key, lone: candidate.link === undefined, members: [candidate] });
+		}
+	}
+	return rows;
+}
+
+/** axisRows seeds one axis's settings for every row group. */
+export function axisRows(
+	rows: SourceRow[],
+	policy: SourceAddressAxisResponse,
+	startsChecked: (candidate: SourceCandidate) => boolean
+): AxisRow[] {
+	return rows.map((row) => ({
+		whole: false,
+		value: subnetFor(row.members[0], policy),
+		checked: row.members.map(startsChecked),
+		values: row.members.map((m) => defaultNetwork(m, policy))
+	}));
+}
+
+/**
+ * sharedPrefix is the leading text every address in a row group shares
+ * with its link, cut after the last separator, so the page can dim it and
+ * leave the part that tells hosts apart. Empty for a lone address.
+ */
+export function sharedPrefix(row: SourceRow): string {
+	if (row.lone) {
+		return '';
+	}
+	const texts = [...row.members.map((m) => m.address), row.key.split('/')[0]];
+	let common = texts[0];
+	for (const text of texts.slice(1)) {
+		let i = 0;
+		while (i < common.length && i < text.length && common[i] === text[i]) {
+			i++;
+		}
+		common = common.slice(0, i);
+	}
+	const cut = Math.max(common.lastIndexOf(':'), common.lastIndexOf('.'));
+	return cut < 0 ? '' : common.slice(0, cut + 1);
+}
+
+/**
+ * covers reports whether the network written as value holds address. An
+ * unparseable value covers nothing.
+ */
+export function covers(value: string, address: string): boolean {
+	const network = parseNetwork(value);
+	const parsed = parseAddress(address);
+	return !!network && !!parsed && contains(network, parsed);
+}
+
+/**
  * checkNetwork applies the server's rules to one row's value, anchored to
- * that row's address. It returns the reason the server would refuse it, or
+ * that row's addresses: like the server, it needs the network to hold one
+ * of them, not all. It returns the reason the server would refuse it, or
  * null when it would accept it.
  */
 export function checkNetwork(
 	value: string,
-	anchor: string,
+	anchors: string | string[],
 	policy: SourceAddressAxisResponse
 ): string | null {
 	const network = parseNetwork(value);
 	if (!network) {
 		return 'Not a network. Write it as an address and prefix, such as 10.1.1.0/24.';
 	}
-	const address = parseAddress(anchor);
-	if (!address || !contains(network, address)) {
-		return `Does not contain ${anchor}.`;
+	const list = typeof anchors === 'string' ? [anchors] : anchors;
+	if (!list.some((anchor) => covers(value, anchor))) {
+		return list.length === 1
+			? `Does not contain ${list[0]}.`
+			: "Contains none of this group's addresses.";
 	}
 	const floor = floorFor(policy, network.family);
 	if (network.bits < floor) {

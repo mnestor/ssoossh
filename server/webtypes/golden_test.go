@@ -219,8 +219,8 @@ func fullFixtures() map[string]any {
 			// exists, so a fixture where they matched would prove nothing.
 			SelectableExtensions: []string{"permit-agent-forwarding", "permit-port-forwarding", "permit-pty"},
 			SourceAddressPolicy: &webtypes.SourceAddressPolicyResponse{
-				Pin:       webtypes.SourceAddressAxisResponse{Mode: "required", MaxExpansionIPv4: 24, MaxExpansionIPv6: 64, AllowedNetworks: []string{"10.0.0.0/8"}, MaxEntries: 8},
-				Retrieval: webtypes.SourceAddressAxisResponse{Mode: "optional", MaxExpansionIPv4: 28, MaxExpansionIPv6: 96, AllowedNetworks: []string{"203.0.113.0/24"}, MaxEntries: 2},
+				Pin:       webtypes.SourceAddressAxisResponse{Mode: "required", MaxExpansionIPv4: 24, MaxExpansionIPv6: 64, DefaultPrefixIPv4: 32, DefaultPrefixIPv6: 128, AllowedNetworks: []string{"10.0.0.0/8"}, MaxEntries: 8},
+				Retrieval: webtypes.SourceAddressAxisResponse{Mode: "optional", MaxExpansionIPv4: 28, MaxExpansionIPv6: 96, DefaultPrefixIPv4: 30, DefaultPrefixIPv6: 112, AllowedNetworks: []string{"203.0.113.0/24"}, MaxEntries: 2},
 			},
 			// A requesting machine under administrative policy, so the
 			// shape of both halves is pinned — including that FIPS is a

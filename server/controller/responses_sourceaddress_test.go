@@ -23,11 +23,11 @@ func TestNewSourceAddressPolicyResponse(t *testing.T) {
 		{
 			name: "should map both axes, with an empty list rather than null",
 			in: &service.SourceAddressPolicy{
-				Pin:       service.SourceAddressAxisSettings{Mode: "optional", MaxExpansionIPv4: 24, MaxExpansionIPv6: 64, AllowedNetworks: []string{"10.0.0.0/8"}, MaxEntries: 8},
+				Pin:       service.SourceAddressAxisSettings{Mode: "optional", MaxExpansionIPv4: 24, MaxExpansionIPv6: 64, DefaultPrefixIPv4: 32, DefaultPrefixIPv6: 128, AllowedNetworks: []string{"10.0.0.0/8"}, MaxEntries: 8},
 				Retrieval: service.SourceAddressAxisSettings{Mode: "disabled"},
 			},
 			want: &webtypes.SourceAddressPolicyResponse{
-				Pin:       webtypes.SourceAddressAxisResponse{Mode: "optional", MaxExpansionIPv4: 24, MaxExpansionIPv6: 64, AllowedNetworks: []string{"10.0.0.0/8"}, MaxEntries: 8},
+				Pin:       webtypes.SourceAddressAxisResponse{Mode: "optional", MaxExpansionIPv4: 24, MaxExpansionIPv6: 64, DefaultPrefixIPv4: 32, DefaultPrefixIPv6: 128, AllowedNetworks: []string{"10.0.0.0/8"}, MaxEntries: 8},
 				Retrieval: webtypes.SourceAddressAxisResponse{Mode: "disabled", AllowedNetworks: []string{}},
 			},
 		},

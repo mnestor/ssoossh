@@ -8,7 +8,8 @@ import {
 	defaultNetwork,
 	formatNetwork,
 	parseNetwork,
-	sourceCandidates
+	sourceCandidates,
+	subnetFor
 } from './sourceAddress';
 
 /** policy is an enabled axis at the server's default ceilings. */
@@ -17,6 +18,8 @@ function policy(overrides: Partial<SourceAddressAxisResponse> = {}): SourceAddre
 		mode: 'optional',
 		max_expansion_ipv4: 24,
 		max_expansion_ipv6: 64,
+		default_prefix_ipv4: 32,
+		default_prefix_ipv6: 128,
 		allowed_networks: [],
 		max_entries: 8,
 		...overrides
@@ -76,33 +79,77 @@ describe('sourceCandidates', () => {
 });
 
 describe('defaultNetwork', () => {
-	it('should prefill the reported link when it is within the ceiling', () => {
+	it('should prefill the single host by default', () => {
 		expect(
 			defaultNetwork(
 				{ address: '10.1.1.5', link: '10.1.1.5/24', observed: false, family: 4 },
 				policy()
 			)
+		).toBe('10.1.1.5/32');
+	});
+
+	it('should prefill an IPv6 host by default', () => {
+		expect(
+			defaultNetwork(
+				{ address: '2001:db8::5', link: '2001:db8::5/64', observed: false, family: 6 },
+				policy()
+			)
+		).toBe('2001:db8::5/128');
+	});
+
+	it('should prefill the configured prefix around the address', () => {
+		expect(
+			defaultNetwork(
+				{ address: '2001:db8::5', link: '2001:db8::5/48', observed: false, family: 6 },
+				policy({ default_prefix_ipv6: 64 })
+			)
+		).toBe('2001:db8::/64');
+	});
+
+	it('should keep a reported link narrower than the configured prefix', () => {
+		expect(
+			defaultNetwork(
+				{ address: '10.1.1.5', link: '10.1.1.5/28', observed: false, family: 4 },
+				policy({ default_prefix_ipv4: 24 })
+			)
+		).toBe('10.1.1.0/28');
+	});
+
+	it('should apply the configured prefix to an address with no link', () => {
+		expect(
+			defaultNetwork(
+				{ address: '203.0.113.9', observed: true, family: 4 },
+				policy({ default_prefix_ipv4: 24 })
+			)
+		).toBe('203.0.113.0/24');
+	});
+});
+
+describe('subnetFor', () => {
+	it('should take the reported link when it is within the ceiling', () => {
+		expect(
+			subnetFor({ address: '10.1.1.5', link: '10.1.1.5/24', observed: false, family: 4 }, policy())
 		).toBe('10.1.1.0/24');
 	});
 
 	it('should narrow a reported link wider than the ceiling to the ceiling', () => {
 		expect(
-			defaultNetwork(
+			subnetFor(
 				{ address: '172.16.8.20', link: '172.16.8.20/16', observed: false, family: 4 },
 				policy()
 			)
 		).toBe('172.16.8.0/24');
 	});
 
-	it('should prefill a single host when no link was reported', () => {
-		expect(defaultNetwork({ address: '203.0.113.9', observed: true, family: 4 }, policy())).toBe(
+	it('should take the single host when no link was reported', () => {
+		expect(subnetFor({ address: '203.0.113.9', observed: true, family: 4 }, policy())).toBe(
 			'203.0.113.9/32'
 		);
 	});
 
-	it('should prefill an IPv6 link at the IPv6 ceiling', () => {
+	it('should clamp an IPv6 link at the IPv6 ceiling', () => {
 		expect(
-			defaultNetwork(
+			subnetFor(
 				{ address: '2001:db8::5', link: '2001:db8::5/48', observed: false, family: 6 },
 				policy()
 			)
