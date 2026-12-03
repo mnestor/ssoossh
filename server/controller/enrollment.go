@@ -117,12 +117,7 @@ func (e *enrollmentController) retrievalsHandler(g *gin.Context) {
 		Total:      log.Total,
 	}
 	for _, r := range log.Retrievals {
-		resp.Retrievals = append(resp.Retrievals, webtypes.EnrollmentRetrievalResponse{
-			RetrievedAt:       r.RetrievedAt,
-			SourceIP:          r.SourceIP,
-			CertificateSerial: r.CertificateSerial,
-			Succeeded:         r.Succeeded,
-		})
+		resp.Retrievals = append(resp.Retrievals, newEnrollmentRetrievalResponse(r))
 	}
 	respondData(g, resp)
 }

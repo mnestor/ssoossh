@@ -182,6 +182,7 @@ func newRequestDetailResponse(d *service.RequestDetail) webtypes.RequestDetailRe
 		// type has a picker today; sending the ceiling regardless costs a
 		// short list and keeps the response shape the same for every type.
 		SelectableExtensions: d.SelectableExtensions,
+		SourceAddressPolicy:  newSourceAddressPolicyResponse(d.SourceAddressPolicy),
 		ClientPolicy:         newClientPolicyResponse(d.ClientPolicy),
 		CreatedAt:            d.Request.CreatedAt,
 		ApprovalURL:          approvalURL(d.Request.ID),
@@ -335,6 +336,7 @@ func newServiceEnrollmentResponse(e service.ServiceEnrollment) webtypes.ServiceE
 		LastRetrievedAt:      e.LastRetrievedAt,
 		RetrievalCount:       e.RetrievalCount,
 		NotificationEmail:    e.Enrollment.NotificationEmail,
+		RetrievalNetworks:    nilIfEmpty(service.RetrievalNetworksOf(e.Enrollment)),
 	}
 
 	if e.Enrollment.CertificateRequestID != nil {
@@ -539,4 +541,46 @@ func newClientPolicyResponse(policy *apitypes.ClientPolicy) *webtypes.ClientPoli
 		ForbiddenExtensions: policy.ForbiddenExtensions,
 		FIPS:                policy.FIPS,
 	}
+}
+
+// newSourceAddressPolicyResponse maps the service type's source-address
+// settings onto the wire, or nil for a type that has none.
+func newSourceAddressPolicyResponse(p *service.SourceAddressPolicy) *webtypes.SourceAddressPolicyResponse {
+	if p == nil {
+		return nil
+	}
+	axis := func(a service.SourceAddressAxisSettings) webtypes.SourceAddressAxisResponse {
+		return webtypes.SourceAddressAxisResponse{
+			Mode:             a.Mode,
+			MaxExpansionIPv4: a.MaxExpansionIPv4,
+			MaxExpansionIPv6: a.MaxExpansionIPv6,
+			AllowedNetworks:  orEmpty(a.AllowedNetworks),
+			MaxEntries:       a.MaxEntries,
+		}
+	}
+	return &webtypes.SourceAddressPolicyResponse{Pin: axis(p.Pin), Retrieval: axis(p.Retrieval)}
+}
+
+// newEnrollmentRetrievalResponse converts one retrieval log row to its wire
+// shape.
+func newEnrollmentRetrievalResponse(r model.EnrollmentRetrieval) webtypes.EnrollmentRetrievalResponse {
+	resp := webtypes.EnrollmentRetrievalResponse{
+		RetrievedAt:       r.RetrievedAt,
+		SourceIP:          r.SourceIP,
+		CertificateSerial: r.CertificateSerial,
+		Succeeded:         r.Succeeded,
+	}
+	if r.Outcome != nil {
+		resp.Outcome = *r.Outcome
+	}
+	return resp
+}
+
+// nilIfEmpty turns an empty list into nil, so an omitempty field is left
+// out rather than sent as [].
+func nilIfEmpty[T any](s []T) []T {
+	if len(s) == 0 {
+		return nil
+	}
+	return s
 }

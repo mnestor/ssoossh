@@ -356,6 +356,9 @@ func TestEnrollmentRetrieve_ShouldReportSigningFailure(t *testing.T) {
 	if retrieval.Succeeded {
 		t.Error("expected the failed retrieval row to stay unmarked")
 	}
+	if retrieval.Outcome == nil || *retrieval.Outcome != model.RetrievalOutcomeSignFailed {
+		t.Errorf("got outcome %v, want %q", retrieval.Outcome, model.RetrievalOutcomeSignFailed)
+	}
 }
 
 // should give up after the signing timeout when no signer answers.

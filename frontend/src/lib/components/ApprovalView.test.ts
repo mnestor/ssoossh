@@ -440,6 +440,85 @@ describe('ApprovalView', () => {
 		});
 	});
 
+	describe('source-address pickers', () => {
+		const axis = (mode: string) => ({
+			mode,
+			max_expansion_ipv4: 24,
+			max_expansion_ipv6: 64,
+			allowed_networks: [],
+			max_entries: 8
+		});
+		const serviceWith = (pin: string, retrieval: string) =>
+			detail({
+				type: 'service',
+				source_ip: '203.0.113.9',
+				requested: options({ source_addresses: ['10.1.1.5/24', '203.0.113.9'] }),
+				source_address_policy: { pin: axis(pin), retrieval: axis(retrieval) }
+			});
+
+		it('should show no picker when both axes are disabled', () => {
+			mount({ detail: serviceWith('disabled', 'disabled'), serviceAccounts: ['svc-a'] });
+			expect(screen.queryByTestId('source-pin')).not.toBeInTheDocument();
+		});
+
+		it('should show the pin picker when the pin is on', () => {
+			mount({ detail: serviceWith('optional', 'disabled'), serviceAccounts: ['svc-a'] });
+			expect(screen.getByTestId('source-pin')).toBeInTheDocument();
+		});
+
+		it('should show the retrieval lock picker when the lock is on', () => {
+			mount({ detail: serviceWith('disabled', 'optional'), serviceAccounts: ['svc-a'] });
+			expect(screen.getByTestId('source-retrieval')).toBeInTheDocument();
+		});
+
+		it('should start the pin on the reported addresses', () => {
+			mount({ detail: serviceWith('optional', 'disabled'), serviceAccounts: ['svc-a'] });
+			expect(screen.getByTestId('source-pin-result')).toHaveTextContent('10.1.1.0/24');
+		});
+
+		it('should start the pin on an address the client reported and the server also saw', () => {
+			mount({
+				detail: detail({
+					type: 'service',
+					source_ip: '10.1.1.5',
+					requested: options({ source_addresses: ['10.1.1.5/24'] }),
+					source_address_policy: { pin: axis('optional'), retrieval: axis('disabled') }
+				}),
+				serviceAccounts: ['svc-a']
+			});
+			expect(screen.getByTestId('source-pin-result')).toHaveTextContent('10.1.1.0/24');
+		});
+
+		it('should start the lock on the address the server saw', () => {
+			mount({ detail: serviceWith('disabled', 'optional'), serviceAccounts: ['svc-a'] });
+			expect(screen.getByTestId('source-retrieval-result')).toHaveTextContent('203.0.113.9/32');
+		});
+
+		it('should hold Approve while a required pin has nothing chosen', async () => {
+			mount({ detail: serviceWith('required', 'disabled'), serviceAccounts: ['svc-a'] });
+			await userEvent.selectOptions(screen.getByRole('combobox'), 'svc-a');
+			await userEvent.click(screen.getByTestId('source-pin-check-0'));
+			expect(screen.getByRole('button', { name: /Approve/ })).toBeDisabled();
+		});
+
+		it('should say why Approve is held', async () => {
+			mount({ detail: serviceWith('required', 'disabled'), serviceAccounts: ['svc-a'] });
+			await userEvent.click(screen.getByTestId('source-pin-check-0'));
+			expect(screen.getByTestId('approve-needs-source')).toHaveTextContent(
+				'Choose at least one network for the certificate pin.'
+			);
+		});
+
+		it('should not offer the pickers for a user request', () => {
+			mount({
+				detail: detail({
+					source_address_policy: { pin: axis('optional'), retrieval: axis('optional') }
+				})
+			});
+			expect(screen.queryByTestId('source-pin')).not.toBeInTheDocument();
+		});
+	});
+
 	describe('service account picker', () => {
 		const serviceDetail = detail({ type: 'service' });
 

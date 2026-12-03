@@ -1786,7 +1786,7 @@ cert_options:
     #
     # source-address is a critical option, not an extension, and listing it here
     # is a startup error. Pin a service certificate to a network with
-    # lifetime_policy.source_policy[].pin_source_address.
+    # source_address.pin, or lifetime_policy.source_policy[].pin_source_address.
     #extensions: []
 
     # How long the enrollment code minted at approval stays redeemable —
@@ -1888,6 +1888,89 @@ cert_options:
       #    extensions: []
       #    removed_extensions: []
       #    pin_source_address: false
+
+    # Configures the source-address restrictions an approver may place on a
+    # service enrollment: a pin written into its certificates, and a lock on
+    # where its code may be redeemed from.
+    source_address:
+      # Writes the source-address critical option into every certificate the
+      # enrollment produces. The target host's sshd enforces it, against the
+      # address the service connects to that host from: under NAT that is the
+      # host's own interface address, not the address ssoosshd observed. Frozen at
+      # approval; changing it means a new enrollment.
+      #
+      # Running this and lifetime_policy.source_policy[].pin_source_address
+      # together is a startup error: both write the same certificate option, and
+      # the lifetime rule would overwrite the approver's choice.
+      pin:
+        # One of disabled (the picker is not shown and nothing is selected),
+        # optional (the approver may select none) or required (approval needs at
+        # least one network). Required governs approval only: an enrollment approved
+        # with nothing selected, including every enrollment approved before this was
+        # turned on, stays unrestricted.
+        mode: "disabled"
+
+        # The widest network an approver may turn one candidate address into, per
+        # address family. The IPv6 default is a /64 because a host with privacy
+        # addresses rotates through its own /64.
+        max_expansion:
+          # The shortest IPv4 prefix length a selection may have, 8 to 32.
+          ipv4: 24
+
+          # The shortest IPv6 prefix length a selection may have, 32 to 128.
+          ipv6: 64
+
+        # Lists the only networks a selection may sit inside, wherever it was
+        # widened from. Empty means no such bound; the expansion ceiling still
+        # applies.
+        #allowed_networks: []
+
+        # The most networks one enrollment may carry on this axis after overlapping
+        # selections collapse. On the pin it bounds the length of the source-address
+        # option in every certificate.
+        max_entries: 8
+
+      # Locks `service retrieve` to the networks the approver chose, checked by
+      # ssoosshd against the address it observes on each retrieve call. Never
+      # written into a certificate. A refused retrieval answers like an unknown
+      # code, is recorded in the enrollment's retrieval log, and can be mailed to
+      # the enrollment's owners.
+      retrieval:
+        # One of disabled (the picker is not shown and nothing is selected),
+        # optional (the approver may select none) or required (approval needs at
+        # least one network). Required governs approval only: an enrollment approved
+        # with nothing selected, including every enrollment approved before this was
+        # turned on, stays unrestricted.
+        mode: "disabled"
+
+        # The widest network an approver may turn one candidate address into, per
+        # address family. The IPv6 default is a /64 because a host with privacy
+        # addresses rotates through its own /64.
+        max_expansion:
+          # The shortest IPv4 prefix length a selection may have, 8 to 32.
+          ipv4: 24
+
+          # The shortest IPv6 prefix length a selection may have, 32 to 128.
+          ipv6: 64
+
+        # Lists the only networks a selection may sit inside, wherever it was
+        # widened from. Empty means no such bound; the expansion ceiling still
+        # applies.
+        #allowed_networks: []
+
+        # The most networks one enrollment may carry on this axis after overlapping
+        # selections collapse. On the pin it bounds the length of the source-address
+        # option in every certificate.
+        max_entries: 8
+
+        # Mails the enrollment's owners when a retrieval is refused because of where
+        # it came from. The gate refuses whether or not mail is on.
+        notify_on_refused: true
+
+        # The least time between two refusal mails for one enrollment. Attempts
+        # inside it are still recorded in the retrieval log; they just send nothing.
+        # Zero mails every refusal.
+        notify_cooldown: 1h
 
   # Configures issuance of PAM certificates: short-lived certificates a
   # pam_ssoossh-authenticated local operation (e.g. `sudo`) validates once and

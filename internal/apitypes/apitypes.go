@@ -114,7 +114,9 @@ type RequestedOptions struct {
 	ForceCommand string `json:"force_command,omitempty"`
 
 	// SourceAddresses are the caller's own interface addresses, unioned
-	// server-side with the address the request was observed from.
+	// server-side with the address the request was observed from. Each is
+	// a bare address ("10.1.1.5") or an address with its interface's
+	// prefix length, host bits kept ("10.1.1.5/24").
 	SourceAddresses []string `json:"source_addresses,omitempty"`
 
 	// NoTouchRequired requests the OpenSSH "no-touch-required" extension.

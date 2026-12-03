@@ -218,6 +218,10 @@ func fullFixtures() map[string]any {
 			// granted: that difference is the whole reason the field
 			// exists, so a fixture where they matched would prove nothing.
 			SelectableExtensions: []string{"permit-agent-forwarding", "permit-port-forwarding", "permit-pty"},
+			SourceAddressPolicy: &webtypes.SourceAddressPolicyResponse{
+				Pin:       webtypes.SourceAddressAxisResponse{Mode: "required", MaxExpansionIPv4: 24, MaxExpansionIPv6: 64, AllowedNetworks: []string{"10.0.0.0/8"}, MaxEntries: 8},
+				Retrieval: webtypes.SourceAddressAxisResponse{Mode: "optional", MaxExpansionIPv4: 28, MaxExpansionIPv6: 96, AllowedNetworks: []string{"203.0.113.0/24"}, MaxEntries: 2},
+			},
 			// A requesting machine under administrative policy, so the
 			// shape of both halves is pinned — including that FIPS is a
 			// pointer and so keeps "silent" distinct from "false".
@@ -276,6 +280,7 @@ func fullFixtures() map[string]any {
 				SourceIP:          "198.51.100.44",
 				CertificateSerial: 7346115228134082560,
 				Succeeded:         true,
+				Outcome:           model.RetrievalOutcomeSucceeded,
 			}},
 			// Deliberately larger than the page: the truncated case is the
 			// one the frontend has to render differently.
@@ -300,6 +305,7 @@ func fullFixtures() map[string]any {
 			LastRetrievedAt:         &issuedAt,
 			RetrievalCount:          17,
 			NotificationEmail:       "backups@example.org",
+			RetrievalNetworks:       []string{"198.51.100.0/24"},
 		},
 		"certificate": webtypes.CertificateResponse{
 			ID:           "6d5c4b3a-2f1e-4d0c-9b8a-7f6e5d4c3b2a",

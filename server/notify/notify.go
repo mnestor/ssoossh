@@ -44,6 +44,13 @@ const (
 	// mail.expired_attempt_window.
 	KindServiceEnrollmentExpiredAttempt Kind = "service_enrollment_expired_attempt"
 
+	// KindServiceEnrollmentSourceRefused fires when `service retrieve`
+	// presents a live code from outside the enrollment's retrieval lock
+	// (cert_options.service.source_address.retrieval): a job that moved, or
+	// a code that walked. Rate-limited to one per enrollment per
+	// cert_options.service.source_address.retrieval.notify_cooldown.
+	KindServiceEnrollmentSourceRefused Kind = "service_enrollment_source_refused"
+
 	// KindUserCertificateIssued fires when an interactive user certificate
 	// is signed. Default off: one per login would make every existing
 	// deployment noisy the day it upgrades.
@@ -328,6 +335,28 @@ var definitions = []Definition{
 			{"SourceIP", "string", "The address the attempt came from."},
 			{"AttemptedAt", "time.Time", "When the expired code was presented."},
 			{"CodeExpiredAt", "time.Time", "When the code stopped being redeemable."},
+			{"ServerURL", "string", "The server's public origin, for links back to the enrollment."},
+			readerField,
+		},
+	},
+	{
+		Kind:           KindServiceEnrollmentSourceRefused,
+		Group:          GroupServiceCodes,
+		Title:          "Service code used from a blocked address",
+		Description:    "Sent when a service code is presented for redemption from outside the networks its approver allowed: either the job has moved, or someone else holds the code.",
+		DefaultEnabled: true,
+		NewPayload:     func() any { return &ServiceEnrollmentSourceRefused{} },
+		Fields: []Field{
+			{"ServiceAccount", "string", "The service account the enrollment belongs to."},
+			{"RequestID", "string", "The certificate request the enrollment came from, or empty for an enrollment with no linked request."},
+			{"EnrollmentID", "string", "The enrollment whose code was presented."},
+			{"KeyID", "string", "The SSH certificate key ID fixed at approval time."},
+			{"Principals", "[]string", "The certificate principals fixed at approval time."},
+			{"PublicKeyFingerprint", "string", "SHA256 fingerprint of the enrolled public key."},
+			{"PublicKeyType", "string", "SSH algorithm of the enrolled public key, e.g. ssh-ed25519."},
+			{"SourceIP", "string", "The address the refused attempt came from."},
+			{"AttemptedAt", "time.Time", "When the code was presented."},
+			{"AllowedNetworks", "[]string", "The networks the approver allowed this code to be redeemed from."},
 			{"ServerURL", "string", "The server's public origin, for links back to the enrollment."},
 			readerField,
 		},

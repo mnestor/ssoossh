@@ -267,6 +267,14 @@ range.
 `pin_source_address: true` on a source rule pins the issued certificate to the
 address it was requested from, so a stolen one is useless elsewhere.
 
+For service certificates, prefer
+[`cert_options.service.source_address`](/ssoossh/reference/config/cert_options/service/#source_address):
+the approver picks the networks from the addresses the host reported and the
+one the server saw, bounded by configuration, and can also lock where the
+enrollment code may be redeemed from. The two cannot both be on: enabling
+`source_address.pin` alongside any `pin_source_address: true` rule on the
+service type is a startup error.
+
 **Service certificates only.** People move between office, VPN, hotel, and
 phone tether; pinning a user certificate turns every network change into a
 failed login, for no security gain that a shorter lifetime does not already

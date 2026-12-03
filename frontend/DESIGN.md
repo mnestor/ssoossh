@@ -208,21 +208,21 @@ Base unit 4px, Tailwind's spacing scale.
 The only values allowed as bracketed utilities. Anything else bracketed is
 off-system.
 
-| Constant               | Value                                                    | Where                                                                                          |
-| ---------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Rail width             | 244px expanded, 60px collapsed                           | `AppRail`                                                                                      |
-| Shell `focus`          | 560px                                                    | sign-in, console code, error page                                                              |
-| Shell `wide`           | 1120px                                                   | every page inside the app (default)                                                            |
-| Shell `full`           | no cap                                                   | admin tables: users, user detail, audit                                                        |
-| Aside column           | 280px above `xl`                                         | `PageShell` `aside`                                                                            |
-| DetailRow label column | 140px (`8.75rem`)                                        | `DetailRow` above `sm`                                                                         |
-| Prose measure          | `70ch`                                                   | paragraphs and form columns inside a wide panel                                                |
-| Sign-in column         | 380px                                                    | `/login`                                                                                       |
-| Dialog panel           | `max-w-md` (ConfirmModal), 520px (ConsentModal)          | dialogs                                                                                        |
-| Field cap              | 420px                                                    | the select and email field in `ApprovalView`, the `admin.require_group` select in `EchoResult` |
-| Row grid               | `minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr)` above `xl` | `CertRow`, `DeniedRow`                                                                         |
-| Timeline grid          | `auto minmax(0,1fr)`                                     | `AuditTimeline` details                                                                        |
-| Probe attribute grid   | `minmax(9rem,14rem) 1fr`                                 | the directory probe's entry view                                                               |
+| Constant               | Value                                                    | Where                                                                                                                              |
+| ---------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Rail width             | 244px expanded, 60px collapsed                           | `AppRail`                                                                                                                          |
+| Shell `focus`          | 560px                                                    | sign-in, console code, error page                                                                                                  |
+| Shell `wide`           | 1120px                                                   | every page inside the app (default)                                                                                                |
+| Shell `full`           | no cap                                                   | admin tables: users, user detail, audit                                                                                            |
+| Aside column           | 280px above `xl`                                         | `PageShell` `aside`                                                                                                                |
+| DetailRow label column | 140px (`8.75rem`)                                        | `DetailRow` above `sm`                                                                                                             |
+| Prose measure          | `70ch`                                                   | paragraphs and form columns inside a wide panel                                                                                    |
+| Sign-in column         | 380px                                                    | `/login`                                                                                                                           |
+| Dialog panel           | `max-w-md` (ConfirmModal), 520px (ConsentModal)          | dialogs                                                                                                                            |
+| Field cap              | 420px                                                    | the select, email and network fields in `ApprovalView` and `SourceAddressPicker`, the `admin.require_group` select in `EchoResult` |
+| Row grid               | `minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr)` above `xl` | `CertRow`, `DeniedRow`                                                                                                             |
+| Timeline grid          | `auto minmax(0,1fr)`                                     | `AuditTimeline` details                                                                                                            |
+| Probe attribute grid   | `minmax(9rem,14rem) 1fr`                                 | the directory probe's entry view                                                                                                   |
 
 ### Breakpoints
 
@@ -748,9 +748,26 @@ rounded-md border-border-control bg-surface px-3 text-base`, `text-base`
   through. Principal and extension chips are toggles (`min-h-target`,
   selected per Colour). Approve and Deny act on one press, with no
   confirmation: the page itself is the review step (see Settled questions). The select and email field cap at 420px. See Detail levels.
+- **SourceAddressPicker**: one source-address axis on a service approval,
+  used twice beside the account select: the certificate pin and the
+  retrieval lock, each shown only when the server has that axis on. Every
+  address the request carried is a checkbox row (the whole label is the
+  target), the address in mono, then "reported by the client" or "seen by
+  this server". A checked row opens a mono network field (420px cap),
+  prefilled with the link the client reported, narrowed to the server's
+  ceiling, or the single host; under it, the address count or, in
+  `danger`, why the server would refuse the value. There is no control
+  that merges rows into one covering subnet: each address keeps its own
+  network, and identical results collapse in the "Result:" line, which
+  matches what the server stores. Nothing checked says what that means
+  ("No pin: ...") rather than showing an empty result. The pin starts on
+  the reported addresses and the lock on the observed one. A required axis
+  left empty, an invalid value or too many networks holds Approve, with
+  the reason beside it. Checkboxes take `accent-ink`, per Selected.
 - **ServiceCodeFacts**: the identity strip and facts shared by both service
   code pages: type, status, id, principal, certificate life, key id, bound
-  key, validity, approver, options.
+  key, validity, "Redeemable from" (the retrieval lock, at both levels,
+  when set), approver, options.
 - **ServiceCodeDetail**: the body of `/service-codes/<id>`: what a
   redemption grants, the options fixed at approval, the code's dates, its
   redemption log, the other holders and the notification address. Never the
@@ -762,7 +779,8 @@ rounded-md border-border-control bg-surface px-3 text-base`, `text-base`
   again on mount would write a second view event.
 - **AccountHoldersPanel**: who else holds a service account.
 - **RedemptionHistory**: the redemption log rows, with the "showing N of
-  total" note.
+  total" note. A row refused by the retrieval lock says so in `danger` and
+  shows no serial, since none was issued; a signing failure says "Failed".
 - **EchoResult**: the claims echo's result, shared by `/admin/identity/echo`
   and the public `/identity/echo`. See Claims echo under The admin area.
 - **EchoClaimValue**: one claim value in the shape its type calls for, with
@@ -978,7 +996,8 @@ the result and drops the diagnostic detail an expert compares.
   blocked and outcome alerts, action errors, the "reported by the client"
   marking on any client-reported value still shown, a skewed host clock, the
   pam-headless note ("this looks like a script or a service"), expired or
-  active status, and the approval page's check beside the buttons: "Approve
+  active status, the source-address pickers on a service approval, and
+  the approval page's check beside the buttons: "Approve
   only if you started this yourself", worded per type, with the address the
   server received the request from and the one it sees the approver at. A
   section whose only remaining content is one of these keeps it.

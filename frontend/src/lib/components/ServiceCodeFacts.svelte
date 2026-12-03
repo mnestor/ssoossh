@@ -142,6 +142,17 @@
 			{formatDateTimeRange(enrollment.created_at, enrollment.expires_at)}
 			<span class="text-ink-muted">({remainingLabel(enrollment.expires_at, now)})</span>
 		</DetailRow>
+		<!-- Both levels: where a code may be redeemed from is how a holder
+		     reads a refusal in the redemption history below. -->
+		{#if (enrollment.retrieval_networks ?? []).length > 0}
+			<DetailRow label="Redeemable from">
+				<span class="flex flex-wrap gap-1.5" data-testid="retrieval-networks">
+					{#each enrollment.retrieval_networks ?? [] as network (network)}
+						<MonoChip>{network}</MonoChip>
+					{/each}
+				</span>
+			</DetailRow>
+		{/if}
 		<DetailRow label="Approved by">{approvedBy || '—'}</DetailRow>
 		{#if simplified}
 			<!-- The count stands in for the redemption history, which is

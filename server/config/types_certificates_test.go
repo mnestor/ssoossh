@@ -232,7 +232,7 @@ func TestCertificateOptions_Validate_ShouldAcceptOnlyExtensionNames(t *testing.T
 		{name: "should accept permit-agent-forwarding", ext: "permit-agent-forwarding"},
 		{name: "should accept permit-port-forwarding", ext: "permit-port-forwarding"},
 		{name: "should accept a vendor extension", ext: "login@example.com"},
-		{name: "should reject source-address and point at pin_source_address", ext: "source-address", wantErr: "pin_source_address"},
+		{name: "should reject source-address and point at source_address.pin", ext: "source-address", wantErr: "source_address.pin"},
 		{name: "should reject force-command as a critical option", ext: "force-command", wantErr: "critical option"},
 		{name: "should reject verify-required as a critical option", ext: "verify-required", wantErr: "critical option"},
 		{name: "should reject no-touch-required", ext: "no-touch-required", wantErr: "cannot be configured"},

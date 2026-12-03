@@ -290,3 +290,23 @@ export const NSSCollisionKindGroupName = "group_name";
  * name, and account and group names are separate namespaces.
  */
 export type NSSCollisionKind = typeof NSSCollisionKindUID | typeof NSSCollisionKindUserName | typeof NSSCollisionKindGID | typeof NSSCollisionKindGroupName;
+/**
+ * RetrievalOutcome is how one `service retrieve` ended.
+ */
+/**
+ * RetrievalOutcomeSucceeded is a certificate delivered to the caller.
+ */
+export const RetrievalOutcomeSucceeded = "succeeded";
+/**
+ * RetrievalOutcomeSignFailed is a code that validated and then produced
+ * no certificate: the signer failed or did not answer.
+ */
+export const RetrievalOutcomeSignFailed = "sign_failed";
+/**
+ * RetrievalOutcomeRefusedSource is a code presented from outside the
+ * enrollment's retrieval lock. No certificate was issued, no serial was
+ * allocated (CertificateSerial is 0), and the caller was told the code
+ * does not exist.
+ */
+export const RetrievalOutcomeRefusedSource = "refused_source";
+export type RetrievalOutcome = typeof RetrievalOutcomeSucceeded | typeof RetrievalOutcomeSignFailed | typeof RetrievalOutcomeRefusedSource;

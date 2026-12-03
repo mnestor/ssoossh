@@ -596,6 +596,8 @@ func (cr *certRequestController) approveHandler(g *gin.Context) {
 		Principals:        body.Principals,
 		NotificationEmail: body.NotificationEmail,
 		Extensions:        body.Extensions,
+		SourceAddressPin:  body.SourceAddressPin,
+		RetrievalNetworks: body.RetrievalNetworks,
 	}
 	if err := cr.certRequestService.Approve(g.Request.Context(), g.Param("id"), identity, decisionContext(g), selection); err != nil {
 		handleError(g, err)
