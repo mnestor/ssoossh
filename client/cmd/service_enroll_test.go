@@ -361,7 +361,7 @@ func TestRunServiceEnroll_ShouldGenerateAKeypairAndPrintTheCode(t *testing.T) {
 	root, keyPath := enrollFixture(t, client)
 	var out bytes.Buffer
 
-	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil); err != nil {
+	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil, ""); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -383,7 +383,7 @@ func TestRunServiceEnroll_ShouldReportTheHostsInterfaceAddresses(t *testing.T) {
 	root, keyPath := enrollFixture(t, client)
 	var out bytes.Buffer
 
-	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil); err != nil {
+	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil, ""); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -403,7 +403,7 @@ func TestRunServiceEnroll_ShouldPrintTheSshConfigGuidance(t *testing.T) {
 	root, keyPath := enrollFixture(t, client)
 	var out bytes.Buffer
 
-	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil); err != nil {
+	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil, ""); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -430,7 +430,7 @@ func TestRunServiceEnroll_ShouldNameTheApprovedAccountAndCodeExpiry(t *testing.T
 	root, keyPath := enrollFixture(t, client)
 	var out bytes.Buffer
 
-	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil); err != nil {
+	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil, ""); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -449,7 +449,7 @@ func TestRunServiceEnroll_ShouldStaySilentWhenTheServerOmitsTheDetail(t *testing
 	root, keyPath := enrollFixture(t, client)
 	var out bytes.Buffer
 
-	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil); err != nil {
+	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil, ""); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -476,7 +476,7 @@ func TestRunServiceEnroll_ShouldMatchOnTheApprovedServiceAccount(t *testing.T) {
 	root, keyPath := enrollFixture(t, client)
 	var out bytes.Buffer
 
-	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil); err != nil {
+	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil, ""); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -497,7 +497,7 @@ func TestRunServiceEnroll_ShouldKeepThePlaceholderWhenNoAccountIsReported(t *tes
 	root, keyPath := enrollFixture(t, client)
 	var out bytes.Buffer
 
-	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil); err != nil {
+	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil, ""); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -542,7 +542,7 @@ func TestRunServiceEnroll_ShouldWriteTheCertificateWhenRetrieveIsAsked(t *testin
 	root, keyPath := enrollFixture(t, client)
 	var out bytes.Buffer
 
-	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, true, nil); err != nil {
+	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, true, nil, ""); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -569,7 +569,7 @@ func TestRunServiceEnroll_ShouldKeepTheCodeVisibleWhenRetrievalFails(t *testing.
 	root, keyPath := enrollFixture(t, client)
 	var out bytes.Buffer
 
-	err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, true, nil)
+	err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, true, nil, "")
 	if err == nil {
 		t.Fatal("expected the retrieval failure to be reported")
 	}
@@ -593,7 +593,7 @@ func TestRunServiceEnroll_ShouldRefuseANonCertificateFromTheServer(t *testing.T)
 	root, keyPath := enrollFixture(t, client)
 	var out bytes.Buffer
 
-	err = runServiceEnroll(context.Background(), root, &out, &out, keyPath, true, nil)
+	err = runServiceEnroll(context.Background(), root, &out, &out, keyPath, true, nil, "")
 	if err == nil {
 		t.Fatal("expected a public key to be refused")
 	}
@@ -624,7 +624,7 @@ func TestRunServiceEnroll_ShouldEnrollAnExistingKeypair(t *testing.T) {
 	}
 
 	var out bytes.Buffer
-	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil); err != nil {
+	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil, ""); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -638,5 +638,62 @@ func TestRunServiceEnroll_ShouldEnrollAnExistingKeypair(t *testing.T) {
 	}
 	if string(data) != "existing private key\n" {
 		t.Error("the existing private key was overwritten")
+	}
+}
+
+// testForceCommand carries quotes and a variable, which must reach the
+// server exactly as typed.
+const testForceCommand = `/usr/local/bin/backup --nightly "$SSH_ORIGINAL_COMMAND"`
+
+func TestRunServiceEnroll_ShouldSendTheForceCommand(t *testing.T) {
+	client := &fakeAPIClient{result: &api.CertificateResult{Status: api.StatusEnrolled, Code: "code-123"}}
+	root, keyPath := enrollFixture(t, client)
+	var out bytes.Buffer
+
+	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil, testForceCommand); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if len(client.createdWithOpts) != 1 {
+		t.Fatalf("got %d requests, want 1", len(client.createdWithOpts))
+	}
+	if got := client.createdWithOpts[0].ForceCommand; got != testForceCommand {
+		t.Errorf("got ForceCommand %q, want %q", got, testForceCommand)
+	}
+}
+
+// The approver sees the command in a browser; the enroller sees it here, so
+// the two can be compared before anyone clicks approve.
+func TestRunServiceEnroll_ShouldShowTheForceCommandWhileWaiting(t *testing.T) {
+	client := &fakeAPIClient{result: &api.CertificateResult{Status: api.StatusEnrolled, Code: "code-123"}}
+	root, keyPath := enrollFixture(t, client)
+	var out, errOut bytes.Buffer
+
+	if err := runServiceEnroll(context.Background(), root, &out, &errOut, keyPath, false, nil, testForceCommand); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if want := "force-command: " + testForceCommand; !strings.Contains(errOut.String(), want) {
+		t.Errorf("expected %q in the approval prompt, got:\n%s", want, errOut.String())
+	}
+}
+
+// A malformed command is refused before anything happens: no key on disk,
+// no request on the server.
+func TestRunServiceEnroll_ShouldRefuseAMalformedForceCommandBeforeAnyRequest(t *testing.T) {
+	client := &fakeAPIClient{result: &api.CertificateResult{Status: api.StatusEnrolled, Code: "code-123"}}
+	root, keyPath := enrollFixture(t, client)
+	var out bytes.Buffer
+
+	err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil, "/bin/true\n/bin/false")
+	var usage *usageError
+	if !errors.As(err, &usage) || !strings.Contains(err.Error(), "control character") {
+		t.Fatalf("got error %v, want a usage error naming the control character", err)
+	}
+	if len(client.createdWithOpts) != 0 {
+		t.Errorf("sent %d requests, want none", len(client.createdWithOpts))
+	}
+	if _, statErr := os.Stat(keyPath); !errors.Is(statErr, os.ErrNotExist) {
+		t.Errorf("expected no key at %s, stat error = %v", keyPath, statErr)
 	}
 }

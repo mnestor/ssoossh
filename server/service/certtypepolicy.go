@@ -51,7 +51,13 @@ type certTypePolicy struct {
 	// noTouchEligible is only true for CertificateTypeService — see
 	// CertRequestService.Approve's doc comment.
 	noTouchEligible bool
-	keyIDTemplate   *template.Template
+	// forceCommandEligible is only true for CertificateTypeService: a user
+	// certificate is offered to every host and would carry the command into
+	// every interactive session, and PAM and console certificates open none.
+	// CreateRequest refuses a command on the other types, so this only ever
+	// drops one from a row stored before that check existed.
+	forceCommandEligible bool
+	keyIDTemplate        *template.Template
 	// principals computes a certificate's principal list from the approver's
 	// identity and, for user-type requests, their selection. Every type derives
 	// it from the approver and nothing else: the certificate asserts who the
@@ -143,10 +149,14 @@ func (p *certTypePolicy) permitsSource(sourceIP string) bool {
 // See CertRequestService.Approve's doc comment for the policy this
 // implements.
 func narrowRequestedOptions(p *certTypePolicy, requested RequestedOptions) RequestedOptions {
-	return RequestedOptions{
+	narrowed := RequestedOptions{
 		Extensions:      intersectStrings(requested.Extensions, p.extensions),
 		NoTouchRequired: requested.NoTouchRequired && p.noTouchEligible,
 	}
+	if p.forceCommandEligible {
+		narrowed.ForceCommand = requested.ForceCommand
+	}
+	return narrowed
 }
 
 // newCertTypePolicies resolves opts' per-type options against kt's
@@ -237,15 +247,16 @@ func newCertTypePolicies(opts config.CertificateOptions, kt *keyIDTemplates, dec
 			},
 		},
 		model.CertificateTypeService: {
-			require:            requireService,
-			validDuration:      opts.Service.ValidDuration,
-			enrollmentDuration: opts.Service.EnrollmentDuration,
-			extensions:         opts.Service.Extensions,
-			noTouchEligible:    true,
-			keyIDTemplate:      kt.service,
-			principals:         servicePrincipals,
-			flow:               flowEnrollment,
-			clientTimeout:      opts.ClientTimeout,
+			require:              requireService,
+			validDuration:        opts.Service.ValidDuration,
+			enrollmentDuration:   opts.Service.EnrollmentDuration,
+			extensions:           opts.Service.Extensions,
+			noTouchEligible:      true,
+			forceCommandEligible: true,
+			keyIDTemplate:        kt.service,
+			principals:           servicePrincipals,
+			flow:                 flowEnrollment,
+			clientTimeout:        opts.ClientTimeout,
 			linkage: func(identity *Identity, selection ApprovalSelection) error {
 				return checkServiceAccountLinkage(identity, selection.ServiceAccount, opts.Service.AllowUserAccounts)
 			},

@@ -157,6 +157,43 @@ the page only explains a refusal before the click. A code approved with
 nothing selected, including every code approved before the setting was turned
 on, stays unrestricted.
 
+### Restricting what its certificates run
+
+`service enroll --force-command '<command>'` names the only command the
+code's certificates will run. It goes into every certificate as the
+`force-command` critical option:
+
+```sh
+ssoossh service enroll --key /var/lib/backup/.ssh/id_backup \
+  --force-command '/usr/local/bin/backup --nightly'
+```
+
+The terminal prints the command next to the approval link, and the approval
+page shows it exactly as sent, at both detail levels. The approver approves
+it or denies the request; neither side can change it after approval. The
+server does not check the command against any list: the person enrolling
+chooses it and the approver decides. It only refuses a command that is
+empty, longer than 1024 bytes, not valid UTF-8, or holds a control character
+such as a newline, and a command on any certificate type but service.
+
+What the target host does with it:
+
+- sshd runs the command through the account's login shell in place of
+  whatever the connecting client asked to run, and passes the client's own
+  command to it as `$SSH_ORIGINAL_COMMAND`.
+- A `ForceCommand` in the host's sshd_config takes precedence over the
+  certificate's command, silently.
+- A `command=` on the account's line in an `AuthorizedPrincipalsFile` or in
+  `AuthorizedPrincipalsCommand` output must match the certificate's command
+  exactly, or sshd refuses the login.
+- It does not restrict port, agent or X11 forwarding, or `~/.ssh/rc`: those
+  follow the certificate's extensions. Enroll without `--extensions` for a
+  certificate that can only run its command.
+- `internal-sftp` is handled inside sshd and never starts the login shell,
+  so on an account whose shell is `nologin` such a certificate can still
+  read and write files. Set `ForceCommand` in sshd_config for accounts that
+  must stay shut.
+
 Because the account comes back with the code, the printed `ssh_config` recipe
 names it: the `Match user` block keys on the service account rather than a
 placeholder the operator has to fill in.

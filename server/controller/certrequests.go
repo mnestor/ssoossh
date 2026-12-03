@@ -221,7 +221,7 @@ func (cr *certRequestController) createRequest(g *gin.Context, params service.Ne
 // @Produce     json
 // @Param       request body apitypes.UserRequestBody true "The public key to sign, and the options being asked for"
 // @Success     200 {object} openapidoc.CreateRequestEnvelope "Request created"
-// @Failure     400 {object} openapidoc.ErrorEnvelope "Malformed body, or a public key that will not parse"
+// @Failure     400 {object} openapidoc.ErrorEnvelope "Malformed body, a public key that will not parse, or a force_command, which is issued only on service certificates"
 // @Router      /api/certs/user [post]
 func (cr *certRequestController) createUserRequestHandler(g *gin.Context) {
 	var body apitypes.UserRequestBody
@@ -276,7 +276,7 @@ func (cr *certRequestController) createUserRequestHandler(g *gin.Context) {
 // @Produce     json
 // @Param       request body apitypes.ServiceEnrollRequestBody true "The service public key and the options being asked for"
 // @Success     200 {object} openapidoc.CreateRequestEnvelope "Request created"
-// @Failure     400 {object} openapidoc.ErrorEnvelope "Malformed body, or a public key that will not parse"
+// @Failure     400 {object} openapidoc.ErrorEnvelope "Malformed body, a public key that will not parse, or a force_command that is empty, over 1024 bytes, not UTF-8 or holds a control character"
 // @Router      /api/certs/service/enroll [post]
 func (cr *certRequestController) createServiceEnrollRequestHandler(g *gin.Context) {
 	var body apitypes.ServiceEnrollRequestBody
@@ -312,7 +312,7 @@ func (cr *certRequestController) createServiceEnrollRequestHandler(g *gin.Contex
 // @Produce     json
 // @Param       request body apitypes.PAMRequestBody true "The public key to sign, the local username being authenticated, and the options being asked for"
 // @Success     200 {object} openapidoc.CreateRequestEnvelope "Request created"
-// @Failure     400 {object} openapidoc.ErrorEnvelope "Malformed body, or a public key that will not parse"
+// @Failure     400 {object} openapidoc.ErrorEnvelope "Malformed body, a public key that will not parse, or a force_command, which is issued only on service certificates"
 // @Router      /api/certs/pam [post]
 func (cr *certRequestController) createPAMRequestHandler(g *gin.Context) {
 	var body apitypes.PAMRequestBody
@@ -389,7 +389,7 @@ func toHostContext(body apitypes.PAMRequestBody) service.HostContext {
 // @Produce     json
 // @Param       request body apitypes.ConsoleRequestBody true "The public key to sign, the local account being logged into, and the console context"
 // @Success     200 {object} openapidoc.CreateRequestEnvelope "Request created"
-// @Failure     400 {object} openapidoc.ErrorEnvelope "Malformed body, or a public key that will not parse"
+// @Failure     400 {object} openapidoc.ErrorEnvelope "Malformed body, a public key that will not parse, or a force_command, which is issued only on service certificates"
 // @Failure     403 {object} openapidoc.ErrorEnvelope "The source address is outside cert_options.console.allowed_networks"
 // @Router      /api/certs/console [post]
 func (cr *certRequestController) createConsoleRequestHandler(g *gin.Context) {
