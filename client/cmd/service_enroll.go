@@ -16,6 +16,7 @@ import (
 	"github.com/mnestor/ssoossh/client/config"
 	"github.com/mnestor/ssoossh/internal/api"
 	"github.com/mnestor/ssoossh/internal/crypto/ssh/keypair"
+	"github.com/mnestor/ssoossh/internal/forcecommand"
 	"github.com/mnestor/ssoossh/internal/version"
 )
 
@@ -23,6 +24,7 @@ func newServiceEnrollCommand() simplecobra.Commander {
 	var keyPath string
 	var retrieve bool
 	var extensions []string
+	var forceCommand string
 
 	cmd := &simpleCommand{
 		name:          "enroll",
@@ -48,11 +50,19 @@ func newServiceEnrollCommand() simplecobra.Commander {
 			"needs no agent forwarding should not carry the permission to do it. What is asked " +
 			"for is a request, not a grant — the approver sees it, can change it, and the " +
 			"server bounds the result by cert_options.service.extensions either way, so this " +
-			"flag cannot obtain anything the deployment has not permitted.",
+			"flag cannot obtain anything the deployment has not permitted.\n\n" +
+			"--force-command names the only command the certificates will run: sshd runs it " +
+			"through the account's shell in place of whatever the connecting client asks for, " +
+			"and passes the client's own command as $SSH_ORIGINAL_COMMAND. The approver sees it " +
+			"exactly as given and approves it or denies the request; it cannot be changed after " +
+			"approval. A ForceCommand in the target host's sshd_config takes precedence over it, " +
+			"and it does not restrict port forwarding, which the extensions control.",
 		example: "  # Generate a keypair and enroll it; prints the enrollment code once\n" +
 			"  ssoossh service enroll --key /var/lib/deploy/.ssh/id_deploy\n\n" +
 			"  # Enroll and fetch the first certificate straight away\n" +
-			"  ssoossh service enroll --key ~/.ssh/id_deploy --retrieve",
+			"  ssoossh service enroll --key ~/.ssh/id_deploy --retrieve\n\n" +
+			"  # Certificates that can only run the backup job\n" +
+			"  ssoossh service enroll --key ~/.ssh/id_backup --force-command '/usr/local/bin/backup --nightly'",
 		init: func(cd *simplecobra.Commandeer) error {
 			cd.CobraCommand.Flags().StringVar(&keyPath, "key", "",
 				"keypair path (relative or absolute; required); generates both if neither <name> nor <name>.pub "+
@@ -62,10 +72,12 @@ func newServiceEnrollCommand() simplecobra.Commander {
 			cd.CobraCommand.Flags().StringSliceVar(&extensions, "extensions", nil,
 				"certificate extensions to request, comma-separated (e.g. permit-pty); "+
 					"none by default, and the approver may change the set")
+			cd.CobraCommand.Flags().StringVar(&forceCommand, "force-command", "",
+				"the only command the certificates will run; the approver approves it as given or denies")
 			return nil
 		},
 		run: func(ctx context.Context, cd *simplecobra.Commandeer, root *RootCommand, args []string) error {
-			return runServiceEnroll(ctx, root, cd.CobraCommand.OutOrStdout(), cd.CobraCommand.ErrOrStderr(), keyPath, retrieve, extensions)
+			return runServiceEnroll(ctx, root, cd.CobraCommand.OutOrStdout(), cd.CobraCommand.ErrOrStderr(), keyPath, retrieve, extensions, forceCommand)
 		},
 	}
 	return cmd
@@ -78,10 +90,18 @@ func newServiceEnrollCommand() simplecobra.Commander {
 // The approval prompt goes to errOut and the result (the code and the
 // recipe) to out, so `service enroll ... > enrollment.txt` keeps the code
 // while the person still sees what to approve.
-func runServiceEnroll(ctx context.Context, root *RootCommand, out, errOut io.Writer, keyPath string, retrieve bool, extensions []string) error {
+func runServiceEnroll(ctx context.Context, root *RootCommand, out, errOut io.Writer, keyPath string, retrieve bool, extensions []string, forceCommand string) error {
 	// checkArity has seen --key given; this catches it given empty.
 	if keyPath == "" {
 		return &usageError{msg: "--key must not be empty"}
+	}
+	// Checked before a key is generated or anything is sent: the server
+	// refuses the same command, and by then a keypair would be on disk for
+	// an enrollment that never existed.
+	if forceCommand != "" {
+		if err := forcecommand.Validate(forceCommand); err != nil {
+			return &usageError{msg: "--" + err.Error()}
+		}
 	}
 
 	cfg := root.Config()
@@ -104,6 +124,7 @@ func runServiceEnroll(ctx context.Context, root *RootCommand, out, errOut io.Wri
 	// own: only the approver's selection does.
 	pending, err := root.API().CreateServiceEnrollment(ctx, publicKey, api.RequestedOptions{
 		Extensions:      extensions,
+		ForceCommand:    forceCommand,
 		SourceAddresses: api.LocalInterfaceAddresses(),
 	})
 	if err != nil {
@@ -111,6 +132,9 @@ func runServiceEnroll(ctx context.Context, root *RootCommand, out, errOut io.Wri
 	}
 
 	fmt.Fprintf(errOut, "This is for obtaining a code for automatic certificate issuance for a single account:\n\n")
+	if forceCommand != "" {
+		fmt.Fprintf(errOut, "Its certificates will run only this command; check the approval page shows the same:\n\n    force-command: %s\n\n", forceCommand)
+	}
 	fmt.Fprintf(errOut, "Approve this request in your browser:\n\n    %s\n\n", pending.ApprovalURL)
 	if cfg.TryOpenBrowser {
 		openBrowser(ctx, errOut, pending.ApprovalURL)

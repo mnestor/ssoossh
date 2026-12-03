@@ -59,11 +59,10 @@ export function extensionDiff(
  * criticalOptionDiff compares the critical options — force-command,
  * source-address, and no-touch-required.
  *
- * force-command is currently dropped unconditionally at approval (there is
- * no server config to bound it against, see service.Approve), so a client
- * that asks for one will always see it trimmed here. That is the intended
- * display, not a bug: the point is that the human sees the request is not
- * getting what it asked for.
+ * force-command is granted exactly as requested on a service certificate,
+ * and the server refuses a request of any other type that carries one (see
+ * service.Approve), so it normally shows as granted. The trimmed branch
+ * stays for requests stored before that refusal existed.
  *
  * source-address is judged on the granted side alone. The requested
  * source_addresses is where the request came from (the client's own

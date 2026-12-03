@@ -343,7 +343,10 @@ components:
           type: array
           uniqueItems: false
         force_command:
-          description: ForceCommand is the SSH "force-command" critical option request.
+          description: |-
+            ForceCommand is the SSH "force-command" critical option request. Only a
+            service enrollment may carry one; it is granted exactly as sent or the
+            request is denied, and any other type refuses it with 400.
           type: string
         no_touch_required:
           description: |-
@@ -6341,7 +6344,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/openapidoc.ErrorEnvelope'
-          description: Malformed body, or a public key that will not parse
+          description: Malformed body, a public key that will not parse, or a force_command,
+            which is issued only on service certificates
         "403":
           content:
             application/json:
@@ -6384,7 +6388,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/openapidoc.ErrorEnvelope'
-          description: Malformed body, or a public key that will not parse
+          description: Malformed body, a public key that will not parse, or a force_command,
+            which is issued only on service certificates
       summary: Create a PAM certificate request
       tags:
       - client
@@ -6773,7 +6778,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/openapidoc.ErrorEnvelope'
-          description: Malformed body, or a public key that will not parse
+          description: Malformed body, a public key that will not parse, or a force_command
+            that is empty, over 1024 bytes, not UTF-8 or holds a control character
       summary: Create a service enrollment request
       tags:
       - client
@@ -7058,7 +7064,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/openapidoc.ErrorEnvelope'
-          description: Malformed body, or a public key that will not parse
+          description: Malformed body, a public key that will not parse, or a force_command,
+            which is issued only on service certificates
       summary: Create a user certificate request
       tags:
       - client

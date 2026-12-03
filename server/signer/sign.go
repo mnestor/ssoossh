@@ -98,10 +98,11 @@ func grantedExtensions(p ssh.Permissions) []string {
 // certificate permissions.
 //
 // This is a faithful translation, not a policy check: Approve is the only
-// policy point. It drops ForceCommand and SourceAddresses for the signing
-// flow (the lifetime engine may re-add a server-observed source address for
-// service certificates) and grants NoTouchRequired only for service
-// certificates, whose jobs arrive here from EnrollmentService.Retrieve. The
+// policy point. It passes ForceCommand only on service certificates, drops
+// the client's SourceAddresses (the approver's pin or the lifetime engine
+// supplies the service certificate's option) and grants NoTouchRequired only
+// for service certificates, whose jobs arrive here from
+// EnrollmentService.Retrieve. The
 // branches are implemented in full regardless, because silently dropping an
 // option the job asked for would make the issued certificate quietly
 // disagree with what was approved.

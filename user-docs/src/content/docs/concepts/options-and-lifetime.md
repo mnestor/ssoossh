@@ -13,21 +13,24 @@ is the mechanism; the operator-facing settings are on
 ## Requests ask, the server narrows, config gates
 
 Three layers narrow what a certificate may carry. Only the server config
-defines what exists at all; nothing reachable over HTTP can exceed it.
+defines what exists at all; nothing reachable over HTTP can exceed it. The one
+exception is a service certificate's `force-command`, which the enroller names
+and the approver approves as sent, with no configured bound.
 
 ```mermaid
 flowchart TD
     accTitle: How a request’s options are narrowed before signing
     accDescr {
-      The client asks for extensions, a force-command and a source-address
-      restriction; principals are never part of the request. Each is tested against what the server
-      configuration permits. Anything not permitted is trimmed and recorded as
+      The client asks for extensions; principals are never part of the
+      request. A service enrollment may also carry a force-command, which is
+      kept exactly as sent and is not tested against configuration. Each
+      extension is tested against what the server configuration permits. Anything not permitted is trimmed and recorded as
       removed rather than silently dropped; anything permitted is kept. The
       approval page then shows the candidate set together with the trimmed
       options, the user narrows it further or approves as-is, the lifetime
       policy is applied, and the certificate is signed.
     }
-    A["Client request:<br/>extensions, force-command,<br/>source-address"] --> B{"Permitted by<br/>server config?"}
+    A["Client request:<br/>extensions"] --> B{"Permitted by<br/>server config?"}
     B -- "no" --> C["Trim, record as removed"]
     B -- "yes" --> D["Keep"]
     C --> E["Approval page:<br/>candidate set +<br/>trimmed options shown"]
@@ -43,9 +46,13 @@ flowchart TD
 2. The server checks each against the type's configuration.
 3. Anything the config does not permit is **trimmed, not rejected**, and
    recorded as removed. A request asking for too much still succeeds; it just
-   gets less. The exception is `force-command` and the `source-address`
-   restriction: there is no configured ceiling to bound them against, so the
-   server drops them from the grant outright. A source-address restriction
+   gets less. Two critical options are the exception. A `force-command`
+   is a restriction the enroller chose, so it is never trimmed: a service
+   enrollment gets it exactly as sent (see
+   [restricting what its certificates run](/ssoossh/concepts/service-certificates/#restricting-what-its-certificates-run)),
+   and any other type refuses a request that carries one. The client's
+   reported `source-address` list is where the request came from, not a
+   request for the option, so the server drops it. A source-address restriction
    reaches a certificate only on the service path: the pin the approver chooses,
    bounded by
    [`cert_options.service.source_address`](/ssoossh/reference/config/cert_options/service/#source_address),

@@ -17,6 +17,8 @@ With --retrieve, the command immediately redeems the code once, writing the cert
 
 --extensions asks for certificate extensions. Nothing is requested by default, which is the right posture for an unattended account: a service certificate that needs no agent forwarding should not carry the permission to do it. What is asked for is a request, not a grant — the approver sees it, can change it, and the server bounds the result by cert_options.service.extensions either way, so this flag cannot obtain anything the deployment has not permitted.
 
+--force-command names the only command the certificates will run: sshd runs it through the account's shell in place of whatever the connecting client asks for, and passes the client's own command as $SSH_ORIGINAL_COMMAND. The approver sees it exactly as given and approves it or denies the request; it cannot be changed after approval. A ForceCommand in the target host's sshd_config takes precedence over it, and it does not restrict port forwarding, which the extensions control.
+
 ## Synopsis
 
 ```
@@ -31,6 +33,9 @@ ssoossh service enroll [flags]
 
   # Enroll and fetch the first certificate straight away
   ssoossh service enroll --key ~/.ssh/id_deploy --retrieve
+
+  # Certificates that can only run the backup job
+  ssoossh service enroll --key ~/.ssh/id_backup --force-command '/usr/local/bin/backup --nightly'
 ```
 
 ## Options
@@ -38,6 +43,7 @@ ssoossh service enroll [flags]
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
 | `--extensions` | stringSlice |  | certificate extensions to request, comma-separated (e.g. permit-pty); none by default, and the approver may change the set |
+| `--force-command` | string |  | the only command the certificates will run; the approver approves it as given or denies |
 | `--key` | string |  | keypair path (relative or absolute; required); generates both if neither &lt;name&gt; nor &lt;name&gt;.pub exist, enrolls the existing &lt;name&gt;.pub otherwise |
 | `--retrieve` | bool | `false` | immediately redeem the code and write the certificate to &lt;name&gt;-cert.pub |
 
