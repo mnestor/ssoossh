@@ -83,6 +83,7 @@
 		IconCopy,
 		IconCopyCheck,
 		IconCheck,
+		IconMinus,
 		// Detail rows: a person, and a span of time.
 		IconUser,
 		IconClock,
@@ -189,6 +190,9 @@
 		// means "chosen" and nothing else.
 		'copy-check': IconCopyCheck,
 		check: IconCheck,
+		// An address its row's whole subnet leaves out, in the source-address
+		// table, where `check` marks one the subnet chooses.
+		minus: IconMinus,
 		// Detail rows
 		user: IconUser,
 		clock: IconClock,

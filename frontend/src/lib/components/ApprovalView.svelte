@@ -20,7 +20,7 @@
 	import OptionDiffList from '#lib/components/OptionDiffList.svelte';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import SectionLabel from '#lib/components/SectionLabel.svelte';
-	import SourceAddressPicker from '#lib/components/SourceAddressPicker.svelte';
+	import SourceAddressTable from '#lib/components/SourceAddressTable.svelte';
 	import { sourceCandidates } from '#lib/sourceAddress.js';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import TypeChip from '#lib/components/TypeChip.svelte';
@@ -1008,35 +1008,37 @@
 										the account.
 									</span>
 								</label>
-								{#if pinEnabled && sourcePolicy}
+								{#if (pinEnabled || retrievalEnabled) && sourcePolicy}
 									{#key detail.id}
-										<SourceAddressPicker
-											axis="pin"
-											title="Certificate pin"
-											description="Written into every certificate this code produces as source-address. Target hosts refuse the certificate from anywhere else, so choose the addresses the job connects from: behind NAT, the ones reported by the client."
-											emptyText="No pin: certificates from this code work from any address."
-											policy={sourcePolicy.pin}
+										<SourceAddressTable
+											pin={pinEnabled
+												? {
+														label: 'Pin',
+														title: 'Certificate pin',
+														description:
+															'Written into every certificate this code produces as source-address. Target hosts refuse the certificate from anywhere else, so choose the addresses the job connects from: behind NAT, the ones reported by the client.',
+														emptyText: 'none, certificates from this code work from any address',
+														policy: sourcePolicy.pin,
+														startsChecked: (c) => !c.observed || c.link !== undefined
+													}
+												: undefined}
+											retrieval={retrievalEnabled
+												? {
+														label: 'Lock',
+														title: 'Retrieval lock',
+														description:
+															"Where this code may be redeemed from. This server checks it against the address it sees, so choose the address it saw this request come from. A refused attempt is logged and the account's holders are told.",
+														emptyText: 'none, this code can be redeemed from any address',
+														policy: sourcePolicy.retrieval,
+														startsChecked: (c) => c.observed
+													}
+												: undefined}
 											{candidates}
-											startsChecked={(c) => !c.observed || c.link !== undefined}
 											disabled={busy}
-											bind:networks={sourceAddressPin}
-											bind:problem={pinProblem}
-										/>
-									{/key}
-								{/if}
-								{#if retrievalEnabled && sourcePolicy}
-									{#key detail.id}
-										<SourceAddressPicker
-											axis="retrieval"
-											title="Retrieval lock"
-											description="Where this code may be redeemed from. This server checks it against the address it sees, so choose the address it saw this request come from. A refused attempt is logged and the account's holders are told."
-											emptyText="No lock: this code can be redeemed from any address."
-											policy={sourcePolicy.retrieval}
-											{candidates}
-											startsChecked={(c) => c.observed}
-											disabled={busy}
-											bind:networks={retrievalNetworks}
-											bind:problem={retrievalProblem}
+											bind:pinNetworks={sourceAddressPin}
+											bind:retrievalNetworks
+											bind:pinProblem
+											bind:retrievalProblem
 										/>
 									{/key}
 								{/if}

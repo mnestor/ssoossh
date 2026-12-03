@@ -445,6 +445,8 @@ describe('ApprovalView', () => {
 			mode,
 			max_expansion_ipv4: 24,
 			max_expansion_ipv6: 64,
+			default_prefix_ipv4: 32,
+			default_prefix_ipv6: 128,
 			allowed_networks: [],
 			max_entries: 8
 		});
@@ -471,9 +473,16 @@ describe('ApprovalView', () => {
 			expect(screen.getByTestId('source-retrieval')).toBeInTheDocument();
 		});
 
+		it('should show both axes as columns of one table', () => {
+			mount({ detail: serviceWith('optional', 'optional'), serviceAccounts: ['svc-a'] });
+			expect(screen.getAllByTestId('source-addresses')).toHaveLength(1);
+			expect(screen.getByTestId('source-pin')).toBeInTheDocument();
+			expect(screen.getByTestId('source-retrieval')).toBeInTheDocument();
+		});
+
 		it('should start the pin on the reported addresses', () => {
 			mount({ detail: serviceWith('optional', 'disabled'), serviceAccounts: ['svc-a'] });
-			expect(screen.getByTestId('source-pin-result')).toHaveTextContent('10.1.1.0/24');
+			expect(screen.getByTestId('source-pin-result')).toHaveTextContent('10.1.1.5/32');
 		});
 
 		it('should start the pin on an address the client reported and the server also saw', () => {
@@ -486,7 +495,7 @@ describe('ApprovalView', () => {
 				}),
 				serviceAccounts: ['svc-a']
 			});
-			expect(screen.getByTestId('source-pin-result')).toHaveTextContent('10.1.1.0/24');
+			expect(screen.getByTestId('source-pin-result')).toHaveTextContent('10.1.1.5/32');
 		});
 
 		it('should start the lock on the address the server saw', () => {
@@ -497,13 +506,13 @@ describe('ApprovalView', () => {
 		it('should hold Approve while a required pin has nothing chosen', async () => {
 			mount({ detail: serviceWith('required', 'disabled'), serviceAccounts: ['svc-a'] });
 			await userEvent.selectOptions(screen.getByRole('combobox'), 'svc-a');
-			await userEvent.click(screen.getByTestId('source-pin-check-0'));
+			await userEvent.click(screen.getByTestId('source-pin-check-0-0'));
 			expect(screen.getByRole('button', { name: /Approve/ })).toBeDisabled();
 		});
 
 		it('should say why Approve is held', async () => {
 			mount({ detail: serviceWith('required', 'disabled'), serviceAccounts: ['svc-a'] });
-			await userEvent.click(screen.getByTestId('source-pin-check-0'));
+			await userEvent.click(screen.getByTestId('source-pin-check-0-0'));
 			expect(screen.getByTestId('approve-needs-source')).toHaveTextContent(
 				'Choose at least one network for the certificate pin.'
 			);

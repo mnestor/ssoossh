@@ -25,6 +25,7 @@ export const configReferencePages: readonly string[] = [
 	'cert_options.service',
 	'cert_options.user',
 	'db',
+	'health',
 	'hsm',
 	'http',
 	'http.access_logging',

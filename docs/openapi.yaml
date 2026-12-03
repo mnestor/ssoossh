@@ -4326,6 +4326,14 @@ components:
             type: string
           type: array
           uniqueItems: false
+        default_prefix_ipv4:
+          description: |-
+            DefaultPrefixIPv4 and DefaultPrefixIPv6 are the prefix length the
+            page prefills around each candidate address, no wider than the
+            ceiling; a narrower reported link is used instead.
+          type: integer
+        default_prefix_ipv6:
+          type: integer
         max_entries:
           description: |-
             MaxEntries is the most networks a selection may hold after
@@ -4343,6 +4351,8 @@ components:
           type: string
       required:
       - allowed_networks
+      - default_prefix_ipv4
+      - default_prefix_ipv6
       - max_entries
       - max_expansion_ipv4
       - max_expansion_ipv6

@@ -17,9 +17,10 @@ import (
 // sourceAddressTestAxis is an enabled axis at the default ceilings.
 func sourceAddressTestAxis(mode string) config.SourceAddressAxis {
 	return config.SourceAddressAxis{
-		Mode:         mode,
-		MaxExpansion: config.SourceAddressExpansion{IPv4: 24, IPv6: 64},
-		MaxEntries:   8,
+		Mode:          mode,
+		MaxExpansion:  config.SourceAddressExpansion{IPv4: 24, IPv6: 64},
+		DefaultPrefix: config.SourceAddressPrefix{IPv4: 32, IPv6: 128},
+		MaxEntries:    8,
 	}
 }
 
@@ -171,10 +172,11 @@ func TestCertRequestService_Detail_ShouldDescribeTheSourceAddressPolicy(t *testi
 	t.Run("should describe both axes for a service request", func(t *testing.T) {
 		got := detailFor(model.CertificateTypeService).SourceAddressPolicy
 		want := &SourceAddressPolicy{
-			Pin:       SourceAddressAxisSettings{Mode: "required", MaxExpansionIPv4: 24, MaxExpansionIPv6: 64, AllowedNetworks: []string{"10.0.0.0/8"}, MaxEntries: 8},
+			Pin:       SourceAddressAxisSettings{Mode: "required", MaxExpansionIPv4: 24, MaxExpansionIPv6: 64, DefaultPrefixIPv4: 32, DefaultPrefixIPv6: 128, AllowedNetworks: []string{"10.0.0.0/8"}, MaxEntries: 8},
 			Retrieval: SourceAddressAxisSettings{Mode: "disabled"},
 		}
 		if got == nil || got.Pin.Mode != want.Pin.Mode || got.Pin.MaxExpansionIPv4 != 24 || got.Pin.MaxExpansionIPv6 != 64 ||
+			got.Pin.DefaultPrefixIPv4 != 32 || got.Pin.DefaultPrefixIPv6 != 128 ||
 			!slices.Equal(got.Pin.AllowedNetworks, want.Pin.AllowedNetworks) || got.Pin.MaxEntries != 8 || got.Retrieval.Mode != "disabled" {
 			t.Errorf("got %+v, want %+v", got, want)
 		}
