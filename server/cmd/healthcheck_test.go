@@ -60,8 +60,15 @@ type healthcheckResult struct {
 // `ssoosshd -c <file> healthcheck <args>`.
 func runHealthcheck(t *testing.T, listen string, args ...string) healthcheckResult {
 	t.Helper()
+	return runHealthcheckWithConfig(t, fmt.Sprintf("health:\n  listen: %q\n", listen), args...)
+}
+
+// runHealthcheckWithConfig runs `healthcheck` against a config file holding
+// content.
+func runHealthcheckWithConfig(t *testing.T, content string, args ...string) healthcheckResult {
+	t.Helper()
 	path := filepath.Join(t.TempDir(), "ssoosshd.yaml")
-	if err := os.WriteFile(path, fmt.Appendf(nil, "health:\n  listen: %q\n", listen), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
 
@@ -123,5 +130,17 @@ func TestHealthcheck_ShouldProbeTheAddressFlagOverTheConfig(t *testing.T) {
 
 	if r.err != nil {
 		t.Errorf("got %v, want the probe to reach --address", r.err)
+	}
+}
+
+// The listener is off by default, so the first healthcheck most operators
+// run fails; the error has to say what to set.
+func TestHealthcheck_ShouldSayHowToTurnTheListenerOnWhenItIsOff(t *testing.T) {
+	t.Parallel()
+
+	r := runHealthcheckWithConfig(t, "{}\n")
+
+	if r.err == nil || !strings.Contains(r.err.Error(), "set health.listen") {
+		t.Errorf("got error %v, want it to say to set health.listen", r.err)
 	}
 }
