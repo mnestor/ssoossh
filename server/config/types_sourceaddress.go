@@ -57,6 +57,13 @@ type SourceAddressAxis struct {
 	// a host with privacy addresses rotates through its own /64.
 	MaxExpansion SourceAddressExpansion `mapstructure:"max_expansion"`
 
+	// DefaultPrefix is the network the approval page prefills around each
+	// candidate address, per address family. The defaults are the single
+	// host: a service certificate belongs to one machine, not its subnet.
+	// It may be no wider than MaxExpansion, and the host's reported link
+	// is used instead when that is narrower.
+	DefaultPrefix SourceAddressPrefix `mapstructure:"default_prefix"`
+
 	// AllowedNetworks lists the only networks a selection may sit inside,
 	// wherever it was widened from. Empty means no such bound; the expansion
 	// ceiling still applies.
@@ -77,6 +84,18 @@ type SourceAddressExpansion struct {
 	// IPv6 is the shortest IPv6 prefix length a selection may have, 32 to
 	// 128.
 	IPv6 int `mapstructure:"ipv6" default:"64"`
+}
+
+// SourceAddressPrefix is the prefix length the approval page prefills per
+// address family.
+type SourceAddressPrefix struct {
+	// IPv4 is the prefilled IPv4 prefix length, from max_expansion.ipv4 to
+	// 32.
+	IPv4 int `mapstructure:"ipv4" default:"32"`
+
+	// IPv6 is the prefilled IPv6 prefix length, from max_expansion.ipv6 to
+	// 128.
+	IPv6 int `mapstructure:"ipv6" default:"128"`
 }
 
 // SourceAddressRetrieval is the retrieval axis: the shared bounds plus who
@@ -134,6 +153,12 @@ func (a SourceAddressAxis) validate(axis string) error {
 	}
 	if a.MaxExpansion.IPv6 < 32 || a.MaxExpansion.IPv6 > 128 {
 		return fmt.Errorf("%s.max_expansion.ipv6 must be between 32 and 128, not %d", path, a.MaxExpansion.IPv6)
+	}
+	if a.DefaultPrefix.IPv4 < a.MaxExpansion.IPv4 || a.DefaultPrefix.IPv4 > 32 {
+		return fmt.Errorf("%s.default_prefix.ipv4 must be between %d (max_expansion.ipv4) and 32, not %d", path, a.MaxExpansion.IPv4, a.DefaultPrefix.IPv4)
+	}
+	if a.DefaultPrefix.IPv6 < a.MaxExpansion.IPv6 || a.DefaultPrefix.IPv6 > 128 {
+		return fmt.Errorf("%s.default_prefix.ipv6 must be between %d (max_expansion.ipv6) and 128, not %d", path, a.MaxExpansion.IPv6, a.DefaultPrefix.IPv6)
 	}
 	for i, cidr := range a.AllowedNetworks {
 		if _, err := netip.ParsePrefix(cidr); err != nil {

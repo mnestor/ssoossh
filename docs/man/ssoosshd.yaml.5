@@ -1536,6 +1536,16 @@ The shortest IPv6 prefix length a selection may have, 32 to 128.
 Default:
 .BR 64 .
 .TP
+.BI cert_options.service.source_address.pin.default_prefix.ipv4: " int"
+The prefilled IPv4 prefix length, from max_expansion.ipv4 to 32.
+Default:
+.BR 32 .
+.TP
+.BI cert_options.service.source_address.pin.default_prefix.ipv6: " int"
+The prefilled IPv6 prefix length, from max_expansion.ipv6 to 128.
+Default:
+.BR 128 .
+.TP
 .BI cert_options.service.source_address.pin.allowed_networks: " list"
 Lists the only networks a selection may sit inside, wherever it was widened from. Empty means no such bound; the expansion ceiling still applies.
 Default:
@@ -1560,6 +1570,16 @@ Default:
 The shortest IPv6 prefix length a selection may have, 32 to 128.
 Default:
 .BR 64 .
+.TP
+.BI cert_options.service.source_address.retrieval.default_prefix.ipv4: " int"
+The prefilled IPv4 prefix length, from max_expansion.ipv4 to 32.
+Default:
+.BR 32 .
+.TP
+.BI cert_options.service.source_address.retrieval.default_prefix.ipv6: " int"
+The prefilled IPv6 prefix length, from max_expansion.ipv6 to 128.
+Default:
+.BR 128 .
 .TP
 .BI cert_options.service.source_address.retrieval.allowed_networks: " list"
 Lists the only networks a selection may sit inside, wherever it was widened from. Empty means no such bound; the expansion ceiling still applies.

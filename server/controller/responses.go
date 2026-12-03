@@ -551,11 +551,13 @@ func newSourceAddressPolicyResponse(p *service.SourceAddressPolicy) *webtypes.So
 	}
 	axis := func(a service.SourceAddressAxisSettings) webtypes.SourceAddressAxisResponse {
 		return webtypes.SourceAddressAxisResponse{
-			Mode:             a.Mode,
-			MaxExpansionIPv4: a.MaxExpansionIPv4,
-			MaxExpansionIPv6: a.MaxExpansionIPv6,
-			AllowedNetworks:  orEmpty(a.AllowedNetworks),
-			MaxEntries:       a.MaxEntries,
+			Mode:              a.Mode,
+			MaxExpansionIPv4:  a.MaxExpansionIPv4,
+			MaxExpansionIPv6:  a.MaxExpansionIPv6,
+			DefaultPrefixIPv4: a.DefaultPrefixIPv4,
+			DefaultPrefixIPv6: a.DefaultPrefixIPv6,
+			AllowedNetworks:   orEmpty(a.AllowedNetworks),
+			MaxEntries:        a.MaxEntries,
 		}
 	}
 	return &webtypes.SourceAddressPolicyResponse{Pin: axis(p.Pin), Retrieval: axis(p.Retrieval)}

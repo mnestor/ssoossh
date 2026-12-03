@@ -488,6 +488,11 @@ type SourceAddressAxisResponse struct {
 	// a selection may have in each family.
 	MaxExpansionIPv4 int `json:"max_expansion_ipv4" validate:"required"`
 	MaxExpansionIPv6 int `json:"max_expansion_ipv6" validate:"required"`
+	// DefaultPrefixIPv4 and DefaultPrefixIPv6 are the prefix length the
+	// page prefills around each candidate address, no wider than the
+	// ceiling; a narrower reported link is used instead.
+	DefaultPrefixIPv4 int `json:"default_prefix_ipv4" validate:"required"`
+	DefaultPrefixIPv6 int `json:"default_prefix_ipv6" validate:"required"`
 	// AllowedNetworks, when not empty, are the only networks a selection
 	// may sit inside.
 	AllowedNetworks []string `json:"allowed_networks" validate:"required"`

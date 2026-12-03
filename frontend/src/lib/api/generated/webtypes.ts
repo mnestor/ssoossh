@@ -1394,6 +1394,13 @@ export interface SourceAddressAxisResponse {
 	max_expansion_ipv4: number /* int */;
 	max_expansion_ipv6: number /* int */;
 	/**
+	 * DefaultPrefixIPv4 and DefaultPrefixIPv6 are the prefix length the
+	 * page prefills around each candidate address, no wider than the
+	 * ceiling; a narrower reported link is used instead.
+	 */
+	default_prefix_ipv4: number /* int */;
+	default_prefix_ipv6: number /* int */;
+	/**
 	 * AllowedNetworks, when not empty, are the only networks a selection
 	 * may sit inside.
 	 */

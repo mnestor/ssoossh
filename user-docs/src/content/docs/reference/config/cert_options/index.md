@@ -90,11 +90,15 @@ description: "the issuance policy for each certificate type"
 | [`cert_options.service.source_address.pin.mode`](/ssoossh/reference/config/cert_options/service/#source_addresspinmode) | string | `disabled` |
 | [`cert_options.service.source_address.pin.max_expansion.ipv4`](/ssoossh/reference/config/cert_options/service/#source_addresspinmax_expansionipv4) | int | `24` |
 | [`cert_options.service.source_address.pin.max_expansion.ipv6`](/ssoossh/reference/config/cert_options/service/#source_addresspinmax_expansionipv6) | int | `64` |
+| [`cert_options.service.source_address.pin.default_prefix.ipv4`](/ssoossh/reference/config/cert_options/service/#source_addresspindefault_prefixipv4) | int | `32` |
+| [`cert_options.service.source_address.pin.default_prefix.ipv6`](/ssoossh/reference/config/cert_options/service/#source_addresspindefault_prefixipv6) | int | `128` |
 | [`cert_options.service.source_address.pin.allowed_networks`](/ssoossh/reference/config/cert_options/service/#source_addresspinallowed_networks) | list | `empty` |
 | [`cert_options.service.source_address.pin.max_entries`](/ssoossh/reference/config/cert_options/service/#source_addresspinmax_entries) | int | `8` |
 | [`cert_options.service.source_address.retrieval.mode`](/ssoossh/reference/config/cert_options/service/#source_addressretrievalmode) | string | `disabled` |
 | [`cert_options.service.source_address.retrieval.max_expansion.ipv4`](/ssoossh/reference/config/cert_options/service/#source_addressretrievalmax_expansionipv4) | int | `24` |
 | [`cert_options.service.source_address.retrieval.max_expansion.ipv6`](/ssoossh/reference/config/cert_options/service/#source_addressretrievalmax_expansionipv6) | int | `64` |
+| [`cert_options.service.source_address.retrieval.default_prefix.ipv4`](/ssoossh/reference/config/cert_options/service/#source_addressretrievaldefault_prefixipv4) | int | `32` |
+| [`cert_options.service.source_address.retrieval.default_prefix.ipv6`](/ssoossh/reference/config/cert_options/service/#source_addressretrievaldefault_prefixipv6) | int | `128` |
 | [`cert_options.service.source_address.retrieval.allowed_networks`](/ssoossh/reference/config/cert_options/service/#source_addressretrievalallowed_networks) | list | `empty` |
 | [`cert_options.service.source_address.retrieval.max_entries`](/ssoossh/reference/config/cert_options/service/#source_addressretrievalmax_entries) | int | `8` |
 | [`cert_options.service.source_address.retrieval.notify_on_refused`](/ssoossh/reference/config/cert_options/service/#source_addressretrievalnotify_on_refused) | bool | `true` |

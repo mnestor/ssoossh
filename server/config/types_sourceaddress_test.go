@@ -10,9 +10,10 @@ import (
 // changes only the field it is about.
 func validAxis(mode string) SourceAddressAxis {
 	return SourceAddressAxis{
-		Mode:         mode,
-		MaxExpansion: SourceAddressExpansion{IPv4: 24, IPv6: 64},
-		MaxEntries:   8,
+		Mode:          mode,
+		MaxExpansion:  SourceAddressExpansion{IPv4: 24, IPv6: 64},
+		DefaultPrefix: SourceAddressPrefix{IPv4: 32, IPv6: 128},
+		MaxEntries:    8,
 	}
 }
 
@@ -55,6 +56,27 @@ func TestSourceAddressOptions_Validate(t *testing.T) {
 			o.Pin = validAxis(SourceAddressModeOptional)
 			o.Pin.MaxExpansion.IPv6 = 129
 		}, wantErr: "max_expansion.ipv6"},
+		{name: "should reject an IPv4 default prefix wider than the ceiling", mutate: func(o *SourceAddressOptions) {
+			o.Pin = validAxis(SourceAddressModeOptional)
+			o.Pin.DefaultPrefix.IPv4 = 23
+		}, wantErr: "pin.default_prefix.ipv4 must be between 24 (max_expansion.ipv4) and 32, not 23"},
+		{name: "should reject an IPv4 default prefix above 32", mutate: func(o *SourceAddressOptions) {
+			o.Pin = validAxis(SourceAddressModeOptional)
+			o.Pin.DefaultPrefix.IPv4 = 33
+		}, wantErr: "default_prefix.ipv4"},
+		{name: "should reject an IPv6 default prefix wider than the ceiling", mutate: func(o *SourceAddressOptions) {
+			o.Retrieval.SourceAddressAxis = validAxis(SourceAddressModeOptional)
+			o.Retrieval.DefaultPrefix.IPv6 = 56
+		}, wantErr: "retrieval.default_prefix.ipv6 must be between 64 (max_expansion.ipv6) and 128, not 56"},
+		{name: "should reject an IPv6 default prefix above 128", mutate: func(o *SourceAddressOptions) {
+			o.Pin = validAxis(SourceAddressModeOptional)
+			o.Pin.DefaultPrefix.IPv6 = 129
+		}, wantErr: "default_prefix.ipv6"},
+		{name: "should accept a default prefix equal to the ceiling", mutate: func(o *SourceAddressOptions) {
+			o.Pin = validAxis(SourceAddressModeOptional)
+			o.Pin.DefaultPrefix = SourceAddressPrefix{IPv4: 24, IPv6: 64}
+		}},
+		{name: "should not check the default prefix of a disabled axis", mutate: func(o *SourceAddressOptions) { o.Pin.DefaultPrefix.IPv4 = 0 }},
 		{name: "should accept parseable allowed networks", mutate: func(o *SourceAddressOptions) {
 			o.Pin = validAxis(SourceAddressModeOptional)
 			o.Pin.AllowedNetworks = []string{"10.0.0.0/8", "2001:db8::/32"}

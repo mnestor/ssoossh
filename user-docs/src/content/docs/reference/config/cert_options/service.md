@@ -53,11 +53,15 @@ Configures issuance of service certificates: the OIDC group required to request 
 | [`cert_options.service.source_address.pin.mode`](#source_addresspinmode) | string | `disabled` |
 | [`cert_options.service.source_address.pin.max_expansion.ipv4`](#source_addresspinmax_expansionipv4) | int | `24` |
 | [`cert_options.service.source_address.pin.max_expansion.ipv6`](#source_addresspinmax_expansionipv6) | int | `64` |
+| [`cert_options.service.source_address.pin.default_prefix.ipv4`](#source_addresspindefault_prefixipv4) | int | `32` |
+| [`cert_options.service.source_address.pin.default_prefix.ipv6`](#source_addresspindefault_prefixipv6) | int | `128` |
 | [`cert_options.service.source_address.pin.allowed_networks`](#source_addresspinallowed_networks) | list | `empty` |
 | [`cert_options.service.source_address.pin.max_entries`](#source_addresspinmax_entries) | int | `8` |
 | [`cert_options.service.source_address.retrieval.mode`](#source_addressretrievalmode) | string | `disabled` |
 | [`cert_options.service.source_address.retrieval.max_expansion.ipv4`](#source_addressretrievalmax_expansionipv4) | int | `24` |
 | [`cert_options.service.source_address.retrieval.max_expansion.ipv6`](#source_addressretrievalmax_expansionipv6) | int | `64` |
+| [`cert_options.service.source_address.retrieval.default_prefix.ipv4`](#source_addressretrievaldefault_prefixipv4) | int | `32` |
+| [`cert_options.service.source_address.retrieval.default_prefix.ipv6`](#source_addressretrievaldefault_prefixipv6) | int | `128` |
 | [`cert_options.service.source_address.retrieval.allowed_networks`](#source_addressretrievalallowed_networks) | list | `empty` |
 | [`cert_options.service.source_address.retrieval.max_entries`](#source_addressretrievalmax_entries) | int | `8` |
 | [`cert_options.service.source_address.retrieval.notify_on_refused`](#source_addressretrievalnotify_on_refused) | bool | `true` |
@@ -484,6 +488,40 @@ cert_options:
           ipv6: 64
 ```
 
+## `source_address.pin.default_prefix`
+
+The network the approval page prefills around each candidate address, per address family. The defaults are the single host: a service certificate belongs to one machine, not its subnet. It may be no wider than MaxExpansion, and the host's reported link is used instead when that is narrower.
+
+## `source_address.pin.default_prefix.ipv4`
+
+`int`, default `32`
+
+The prefilled IPv4 prefix length, from max_expansion.ipv4 to 32.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      pin:
+        default_prefix:
+          ipv4: 32
+```
+
+## `source_address.pin.default_prefix.ipv6`
+
+`int`, default `128`
+
+The prefilled IPv6 prefix length, from max_expansion.ipv6 to 128.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      pin:
+        default_prefix:
+          ipv6: 128
+```
+
 ## `source_address.pin.allowed_networks`
 
 `list`, default `empty`
@@ -562,6 +600,40 @@ cert_options:
       retrieval:
         max_expansion:
           ipv6: 64
+```
+
+## `source_address.retrieval.default_prefix`
+
+The network the approval page prefills around each candidate address, per address family. The defaults are the single host: a service certificate belongs to one machine, not its subnet. It may be no wider than MaxExpansion, and the host's reported link is used instead when that is narrower.
+
+## `source_address.retrieval.default_prefix.ipv4`
+
+`int`, default `32`
+
+The prefilled IPv4 prefix length, from max_expansion.ipv4 to 32.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      retrieval:
+        default_prefix:
+          ipv4: 32
+```
+
+## `source_address.retrieval.default_prefix.ipv6`
+
+`int`, default `128`
+
+The prefilled IPv6 prefix length, from max_expansion.ipv6 to 128.
+
+```yaml
+cert_options:
+  service:
+    source_address:
+      retrieval:
+        default_prefix:
+          ipv6: 128
 ```
 
 ## `source_address.retrieval.allowed_networks`

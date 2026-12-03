@@ -168,6 +168,8 @@ type sourceAddressAxisPolicy struct {
 	mode       string
 	maxV4      int
 	maxV6      int
+	defaultV4  int
+	defaultV6  int
 	allowed    []netip.Prefix
 	maxEntries int
 }
@@ -188,6 +190,8 @@ func newSourceAddressAxisPolicy(a config.SourceAddressAxis, axis string) (source
 		mode:       a.Mode,
 		maxV4:      a.MaxExpansion.IPv4,
 		maxV6:      a.MaxExpansion.IPv6,
+		defaultV4:  a.DefaultPrefix.IPv4,
+		defaultV6:  a.DefaultPrefix.IPv6,
 		allowed:    allowed,
 		maxEntries: a.MaxEntries,
 	}, nil
@@ -342,8 +346,12 @@ type SourceAddressAxisSettings struct {
 	Mode             string
 	MaxExpansionIPv4 int
 	MaxExpansionIPv6 int
-	AllowedNetworks  []string
-	MaxEntries       int
+	// DefaultPrefixIPv4 and DefaultPrefixIPv6 are what the page prefills
+	// around each candidate address.
+	DefaultPrefixIPv4 int
+	DefaultPrefixIPv6 int
+	AllowedNetworks   []string
+	MaxEntries        int
 }
 
 // SourceAddressPolicy is both axes of cert_options.service.source_address.
@@ -363,11 +371,13 @@ func (p sourceAddressAxisPolicy) describe() SourceAddressAxisSettings {
 		allowed[i] = n.String()
 	}
 	return SourceAddressAxisSettings{
-		Mode:             p.mode,
-		MaxExpansionIPv4: p.maxV4,
-		MaxExpansionIPv6: p.maxV6,
-		AllowedNetworks:  allowed,
-		MaxEntries:       p.maxEntries,
+		Mode:              p.mode,
+		MaxExpansionIPv4:  p.maxV4,
+		MaxExpansionIPv6:  p.maxV6,
+		DefaultPrefixIPv4: p.defaultV4,
+		DefaultPrefixIPv6: p.defaultV6,
+		AllowedNetworks:   allowed,
+		MaxEntries:        p.maxEntries,
 	}
 }
 

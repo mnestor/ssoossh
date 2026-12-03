@@ -382,6 +382,9 @@ vocabulary; an unmapped name renders a visible red `?`.
 - **Alert severity:** `info-circle`, `alert-triangle`, `alert-octagon`.
 - **Filters:** `filter-off` for the "All" / "Any" / "Both" chip.
 - **Selected toggle:** `check`. It means "chosen" and nothing else.
+- **Source-address table:** with a row switched to its whole subnet, `check`
+  marks an address the subnet chooses and `minus` one it leaves out. The
+  subnet's note says how many it covers, in words.
 - **Copy** (`CopyableId`): `copy`, then `copy-check` once copied.
 - **Rail destinations:** `layout-dashboard` Dashboard, `history` History,
   `key` Service codes (own), `keyboard` Console login, `shield-lock` the
