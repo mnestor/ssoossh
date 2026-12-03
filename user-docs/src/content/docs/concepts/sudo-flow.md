@@ -24,12 +24,12 @@ sequenceDiagram
     accTitle: What happens when sudo or su calls pam_ssoossh
     accDescr {
       The user runs sudo or su. pam_ssoossh generates an ephemeral keypair and
-      requests a certificate with a nonce. The server authenticates and
+      requests a certificate for it. The server authenticates and
       authorizes the user through the same browser approval an interactive
       login uses, then returns a certificate and the seconds it is valid for.
       PAM validates four things: the CA signature, that the certificate is
-      bound to the key it just generated, the principals and the nonce, and
-      the validity window. If all four pass, authentication succeeds; if the
+      bound to the key it just generated, the principals, and the validity
+      window. If all four pass, authentication succeeds; if the
       certificate is invalid or expired, or the server could not be reached,
       it fails and falls through the rest of the PAM stack.
     }
@@ -40,10 +40,10 @@ sequenceDiagram
 
     User->>PAM: sudo / su
     PAM->>PAM: generate ephemeral keypair
-    PAM->>Server: request certificate with nonce
+    PAM->>Server: request certificate for the new public key
     Server->>Server: authenticate and authorize user<br/>(browser approval, as in 1b)
     Server-->>PAM: certificate, seconds of validity
-    PAM->>PAM: validate CA signature, key binding,<br/>principals + nonce, validity window
+    PAM->>PAM: validate CA signature, key binding,<br/>principals, validity window
     alt valid
         PAM-->>User: auth success
     else invalid, expired, or server unreachable
@@ -54,8 +54,8 @@ sequenceDiagram
 1. Someone runs `sudo` or `su`.
 2. The module generates an ephemeral keypair for this attempt alone. It is
    always ECDSA P-384, which every platform's crypto supports.
-3. It requests a certificate, carrying a nonce and what it can honestly say
-   about the host.
+3. It requests a certificate, carrying the new public key and what it can
+   honestly say about the host.
 4. The server authenticates and authorizes the approver in the browser, the
    same approval as
    [stage 1b](/ssoossh/concepts/user-certificate/#1b-the-user-authenticates-and-approves-in-a-browser).

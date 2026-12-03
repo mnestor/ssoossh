@@ -300,8 +300,8 @@ is read-only and open to auditors, SOC and admins, and it appears only when
   the reason: withheld by a collision, a tombstone past
   [`nss.tombstone_retention`](/ssoossh/reference/config/nss/#tombstone_retention)
   waiting for the purge, a private group that clashes with a directory
-  group, or an account with no gid under a mode that needs one. The verdict comes from the server's own lookup code, not from the
-  state shown beside it.
+  group, or an account with no gid under a mode that needs one. The verdict
+  comes from the server's own lookup code, not from the state shown beside it.
 - Below that are the row as stored (DN, directory id, home and shell as the
   directory gave them, the linked person), its marks when it is not active
   (missing since, tombstoned since, withheld and why, a pending uid or gid),
@@ -349,6 +349,10 @@ a tombstone stay in the Pending id changes and Collisions panels on
 Admin → Directory, for admins, which also counts the stored entries in its
 Stored entries section.
 
+![A stored account's page: an Active chip, the name jdoe with uid and gid 10002, and a Served verdict; a What hosts get card with name, uid, the gid after nss.auto_private_groups, the groups primary first, home, shell, gecos and status; a Stored entry card with the DN, directory id, stored gid, home, shell, gecos, whether the directory disabled it, the linked person and its times; a Stored memberships table of three groups, each Active with the date it was added; and a History list](../../../assets/screens/admin-nss-account.png)
+
+<p class="screen-caption">Admin → NSS directory, one stored account. The top card is built by the same lookup code hosts are answered by, so it is what a host gets now.</p>
+
 ## Fleet keys
 
 Every lookup carries a fleet API key, in the headers `X-Ssoossh-Key-Id` and
@@ -379,7 +383,7 @@ what that exposes.
 | Action | Endpoint | Who | Audit |
 | --- | --- | --- | --- |
 | List the keys your groups manage | `GET /api/nss/keys` | anyone: the keys whose group is one of the caller's groups, whatever their roles | |
-| List every key | `GET /api/admin/nss/keys` | auditors, SOC and admin | |
+| List every key | `GET /api/admin/nss/keys` | auditors, SOC, admin and fleet key admins | |
 | View | `GET /api/nss/keys/:id` | key admins, admin, SOC and auditors see every key; members of a key's group see that key | |
 | Create | `POST /api/nss/keys` | key admins | `nss.key_created` |
 | Edit description, notification address | `PATCH /api/nss/keys/:id` | key admins, members of the key's group | `nss.key_updated` |
@@ -446,6 +450,16 @@ row shows the creator, the status and expiry, the distinct source
 addresses of the last 7 days and the last lookup. Every filter is in the
 page's address, so a link opens the same view.
 
+<div class="screen-pair">
+
+![NSS keys as a fleet key admin sees it: a New key button, status and group filters, and one row for web-fleet in group ops, with its description, expiry, last use and a Rotating badge](../../../assets/screens/nss-keys.png)
+
+![All NSS keys: a New key button, a search field for a name, group, creator, key id, address or range, status filters and the Expiring, Unused 30 days and Alerts 7 days toggles, and three keys with their group, creator, status and expiry, hosts in the last 7 days and last lookup](../../../assets/screens/admin-nss-keys.png)
+
+</div>
+
+<p class="screen-caption">Left: NSS keys, the keys of your own groups. Right: All NSS keys, every key whoever manages it, searchable by an address a host used it from.</p>
+
 ### Roles
 
 [`admin.nss_key_group`](/ssoossh/reference/config/admin/#nss_key_group) is a
@@ -480,6 +494,16 @@ every host fails until it has the new key file.
    the rotation), with the days of grace left. `?format=csv` downloads it.
 3. When `not_switched` is empty, end the previous secret (`DELETE
    .../previous`) rather than waiting out the grace.
+
+<div class="screen-pair">
+
+![A fleet key's page: a Rotating chip and the key id, a Secret card with the generation, when it was last rotated and until when the previous secret is accepted, with Rotate secret, End the previous secret now and Rotation report controls; a Details card with description, group, expiry, notification email and creation; and a Usage table of lookups and misses per day, source address and secret generation](../../../assets/screens/nss-key.png)
+
+![The rotation report for web-fleet: "1 of 4 hosts still on the old secret", when it was rotated and how long the previous secret stays accepted, counts of 1 not switched, 2 switched and 1 gone, a source address filter, a sort order, Refresh and Download CSV buttons, and one table per bucket listing each source address with its first and last lookup, lookup count and the generation it last presented](../../../assets/screens/nss-key-rotation.png)
+
+</div>
+
+<p class="screen-caption">Left: a key mid-rotation. Right: its rotation report; once Not switched is empty, end the previous secret.</p>
 
 The report reads the usage table: lookups and misses per key, source
 address, generation and UTC day, counted in memory and flushed every minute

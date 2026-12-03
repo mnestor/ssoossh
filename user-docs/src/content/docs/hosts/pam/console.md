@@ -141,10 +141,10 @@ auth    sufficient  pam_ssoossh.so server=https://ssoossh.example.com \
 Two guards are worth having on a console:
 
 - **`pam_securetty.so` stays first**, exactly as your distribution ships it.
-- **`pam_succeed_if.so` skips the module for root.** An account that may become
-  root is a decision for the principals map, not for the console. Replace
-  `user != root` with `user ingroup ssoossh-console` to allow only members of a
-  group instead.
+- **`pam_succeed_if.so` skips the module for root.** The principals map cannot
+  keep root out, because an account's own name always passes, so the gate has to
+  be here. Replace `user != root` with `user ingroup ssoossh-console` to allow
+  only members of a group instead.
 
 The longer `timeout=120s` is because a console login involves walking to
 another device. The line still falls through to the password prompt on a
@@ -219,8 +219,9 @@ defaults to `2m` against the global
 of `5m`. A type may only shorten the global budget, never extend it: a longer
 value is a startup error. Short is the point -- the approval window is the
 attacker's working time in the phone-call case above. The human's share is the
-budget minus a signing reserve, so `2m` gives the approver 96 seconds rather
-than 120. There is a floor, and it is not the technical one: below about 90
+budget minus two tenths of it, reserved for the signing step and the sweep that
+clears a stranded request, so `2m` gives the approver 96 seconds rather than
+120. There is a floor, and it is not the technical one: below about 90
 seconds a first approval that has to go through an OIDC sign-in starts failing,
 people retry, and a flow people habitually retry is a flow they learn to
 approve without reading.
@@ -294,8 +295,9 @@ network.
 The certificate names the **approver's** accounts, not the account typed at the
 `login:` prompt. Whether those principals authorize that account is the host's
 decision, made against its own root-owned principals map. Someone who types
-`root` at an unattended console gets a certificate the host refuses unless the
-map already says that approver may become root.
+`root` at an unattended console is let in only when the approver's own name is
+`root`, or when the map lists the approver under `root`; the certificate is
+otherwise refused.
 
 What no host-side gate constrains is *who* approved: one person can approve a
 console login for another on a host where both accounts are permitted, and

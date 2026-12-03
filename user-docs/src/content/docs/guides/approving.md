@@ -60,7 +60,7 @@ signed asynchronously and delivered to the waiting client over its own stream.
 Loading the page is itself the claim on the request. A second person opening
 the same link is refused before any button exists to click.
 
-![The approval page for a user certificate in the Advanced view: a Pending chip and the request ID, the principals to include as toggle chips, the account, command, host, terminal, remote host, platform, client and process ids the client reported, the lifetime, the requesting and registered addresses, the deadline, the public key, the extensions with three struck through as not permitted, a "Less than was requested" notice, a warning to approve only a request you started yourself, and Deny and Approve buttons](../../../assets/screens/approve-user.png)
+![The approval page for a user certificate in the Advanced view: a Pending chip and the request ID, the principals to include as toggle chips, the account, command, host and machine ID, platform, client and process ids the client reported, the lifetime, the requesting and registered addresses, the deadline, the public key, the extensions with three struck through as not permitted, a "Less than was requested" notice, a warning to approve only a request you started yourself, and Deny and Approve buttons](../../../assets/screens/approve-user.png)
 
 <p class="screen-caption">A user certificate request. Everything under "reported by the client" is what the requesting machine said about itself. The struck-through entries are what this server's policy removed, and the notice at the bottom says so before you decide.</p>
 
@@ -142,6 +142,54 @@ certificate the code later mints carries that set -- redemption replays the
 decision rather than recomputing it, so nothing changes underneath the job
 between one retrieval and the next.
 
+### Source addresses on a service enrollment
+
+Where the deployment enables them, a service enrollment shows one table of the
+addresses the request carried, with two columns that say where the job may use
+the code from:
+
+- **Pin** (the certificate pin). Every certificate the code produces is
+  written with the `source-address` option, and the target host's sshd refuses
+  it from any other address. Choose the addresses the job connects from. Behind
+  NAT these are the addresses the client reported, not the one this server saw.
+- **Lock** (the retrieval lock). This server refuses a redemption from any
+  address outside the checked ones. Choose the address this server saw the
+  request come from. A refused attempt is logged and the account's holders are
+  told (see
+  [`notify_on_refused`](/ssoossh/reference/config/cert_options/service/#source_addressretrievalnotify_on_refused)).
+
+The table is one row per address, grouped under the network the host reported
+it on, shown as the network's masked form such as `10.1.1.0/24`. An address
+reported with no network is a row on its own. The observed address is marked
+"seen by this server". Each column has a checkbox per address:
+
+- **Pin** starts checked on every address the host reported with a network,
+  and on any address this server did not see. The address seen here starts
+  unchecked unless the host also reported it with a network.
+- **Lock** starts checked only on the address this server saw.
+
+A checked address is sent as its own host network (`/32` or `/128`) unless the
+deployment's `default_prefix` widens it. A row group's **whole subnet** checkbox
+sends the subnet instead, with an editable CIDR, for hosts that rotate IPv6
+privacy addresses. The widest network you can pick is set by `max_expansion`,
+and `allowed_networks` can narrow it further. A long group shows three addresses
+and the one seen here until you press its **Show N more** button.
+
+Under the table, each column says how many networks it will send, or what an
+empty column means: certificates work from any address, or the code can be
+redeemed from any address. **Approve** waits, with the reason beside it, when a
+column needs a fix: an entry the server would refuse, too many networks
+(`max_entries`), or no network in a column the deployment marks required.
+
+The choice is frozen at approval, like the extensions. Changing it means a new
+enrollment. A column appears only when the deployment turns it on. In a column
+the deployment marks optional, approving with nothing checked leaves that axis
+unrestricted.
+
+![The approval page for a service enrollment in the Advanced view: the requested lifetime, the address the request came from and six registered networks, the public key, an extension struck through as not permitted, an account picker set to svc-deploy and a notification address field; then a Source addresses table with Pin and Lock columns, grouping addresses under 203.0.113.0/24 and 2001:db8:4f2a:10::/64, each group with a whole-subnet row, the address seen by this server checked in both columns, three IPv6 addresses checked for Pin, a "Show 2 more" button, and summaries of 6 networks to pin and 1 to lock; then the warning to approve only an enrollment you ran yourself, and Deny and Approve buttons](../../../assets/screens/approve-service.png)
+
+<p class="screen-caption">A service enrollment with both columns on. The address this server saw is pinned and locked; the other reported addresses are pinned only. The whole-subnet rows stay unchecked until you choose to widen.</p>
+
 ### Approve or deny
 
 Both record a decision, and the decision is final for that request. Neither
@@ -216,14 +264,14 @@ The **Service codes** view never shows a code. It lists the accounts you hold
 and, inside each, the codes approved for it. A code's own page shows what a
 redemption grants, the code's **valid period** with the time remaining, who
 holds the account, and a redemption history naming each fetch's address and
-serial; at Simplified it shows how many times the code was redeemed instead of
-the history and the holders. Every holder of an account sees its codes,
+serial; at Simplified it hides the holders and shows the latest five
+redemptions instead of the full log. Every holder of an account sees its codes,
 whoever approved them, and every holder can end one early with **Expire this
 code**, which asks for a reason and records it. There is no endpoint that
 returns a code: it exists on the wire exactly once, in the output of the
 `service enroll` that created it.
 
-![The Service codes page: two service account rows, sv-ssoossh and sv_pocketid, each summarising how many codes are live or expired and when one was last redeemed](../../../assets/screens/service-codes.png)
+![The Service codes page: two service account rows, svc-backup and svc-deploy, each with its live code count, when the soonest expires and when one was last redeemed, and an Active badge](../../../assets/screens/service-codes.png)
 
 <p class="screen-caption">Service codes, at the account level. Opening an account lists its codes; opening a code shows what it hands out and who can see it. See [Service accounts](/ssoossh/guides/service-accounts/) for that page.</p>
 
@@ -251,9 +299,11 @@ Simplified for everyone else.
 
 Email is optional and off unless the deployment turned it on. When it is on,
 this is where you choose which kinds you receive, one switch per kind, in two
-groups: **Service codes** and **Certificates issued to you**.
+groups: **Service codes** and **Certificates issued to you**. Admins also see
+an **NSS directory** group, whose kinds are about directory changes awaiting
+an admin's decision.
 
-![The Preferences page: an Email notifications card showing the address they are sent to, a Simplified or Advanced email detail switch, and seven toggles grouped under Service codes and Certificates issued to you, each with a sentence saying when it is sent; below it a Display card with the Simplified or Advanced switch for the web pages](../../../assets/screens/preferences.png)
+![The Preferences page: a Display card with the Simplified or Advanced switch for the web pages; then an Email notifications card showing the address they are sent to, a Simplified or Advanced email detail switch, and ten toggles grouped under Service codes, Certificates issued to you and NSS directory (shown to admins only), each with a sentence saying when it is sent](../../../assets/screens/preferences.png)
 
 <p class="screen-caption">Notification preferences. The page names the address the deployment will use, and says under each kind what would trigger it.</p>
 
@@ -263,6 +313,7 @@ groups: **Service codes** and **Certificates issued to you**.
 | Service code redeemed | on |
 | Service code expiring | on |
 | Expired service code used | on |
+| Service code used from a blocked address | on |
 | User certificate issued | **off** |
 | PAM certificate issued | **off** |
 | Console certificate issued | **off** |
@@ -294,15 +345,21 @@ The enrollment code is in no message and must not be added to one.
 ## What administrators can do to your account
 
 Roles come from OIDC groups named in the server's configuration, not from a
-database flag, and they fail closed: an unset group authorizes nobody.
+database flag, and they fail closed: an unset group authorizes nobody. The
+directory never grants a role. With
+[`ldap.authoritative_role_groups`](/ssoossh/reference/config/ldap/#authoritative_role_groups)
+on, a role group counts for a directory-linked account only while the latest
+directory read still lists it, so a sync can take a role away between logins.
 
 | Role | Can do |
 | --- | --- |
-| **Auditor** | View the effective server configuration (a fixed, chosen set of fields, never secrets) and certificate history across all users |
+| **Auditor** | View certificate history across all users, every service enrollment, the users list and the audit log |
 | **SOC** | Everything an auditor can do, plus disable and re-enable a user and expire any service enrollment early (a holder can already expire the codes of an account they hold, with no role at all) |
-| **Admin** | Everything above, plus the deployment-wide operations: diagnostics, claims echo, and the directory sync and probe |
+| **Admin** | Everything above, plus the deployment-wide operations: the effective server configuration (a fixed, chosen set of fields, never secrets), diagnostics, claims echo, and the directory sync and probe |
 
-Admins inherit SOC and auditor access, and SOC inherits auditor access.
+Admins inherit SOC and auditor access, and SOC inherits auditor access. The
+fleet key admin role (`admin.nss_key_group`) sits outside that chain: it
+manages every NSS fleet key, and admins hold it too.
 Whoever can disable an account can also re-enable it.
 
 **Disabling** takes effect immediately and is fail-closed at login: a transient

@@ -126,8 +126,8 @@ hard dependency of every host's recovery path.
 | Approved, and all four checks pass | `PAM_SUCCESS` | `sudo` proceeds; nothing else in the stack runs |
 | The approver denied it | `PAM_AUTH_ERR` | Falls through to the password prompt |
 | Nobody answered before `timeout` | `PAM_AUTH_ERR` | Falls through to the password prompt |
-| The request expired server-side, the server could not issue, or a check failed | `PAM_AUTH_ERR` | Falls through to the password prompt |
-| `ssoosshd` unreachable, or answered with something that was not an answer | `PAM_AUTHINFO_UNAVAIL` | Falls through to the password prompt |
+| The request expired server-side, the server could not issue the certificate, or a certificate check failed | `PAM_AUTH_ERR` | Falls through to the password prompt |
+| `ssoosshd` unreachable, answered with an HTTP error, returned an error response, or answered with something that was not an answer | `PAM_AUTHINFO_UNAVAIL` | Falls through to the password prompt |
 | Ctrl-C at the approval prompt | `PAM_IGNORE` | The module contributes nothing; the stack continues |
 | `ssh-only` is set and the login is local | `PAM_IGNORE` | Nothing is sent at all; the stack continues to the next factor |
 | `server` missing, or `pam_get_user` failed | `PAM_USER_UNKNOWN` | Falls through; nothing was ever sent |
@@ -137,9 +137,9 @@ Every failure logs its reason to syslog under `LOG_AUTHPRIV`. Nothing is
 written to stdout or stderr, because both belong to `sudo`.
 
 The distinction between `PAM_AUTH_ERR` and `PAM_AUTHINFO_UNAVAIL` is
-deliberate: a server that answered and said no is an authentication failure; a
-server that could not be reached is missing information, which is what lets a
-`sufficient` stack fall through cleanly.
+deliberate: a denial, an expiry, a failure to issue or a failed check is an authentication failure;
+a server that could not be reached, or could not give an answer, is missing
+information, which is what lets a `sufficient` stack fall through cleanly.
 
 ## The server side
 

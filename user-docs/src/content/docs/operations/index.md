@@ -22,7 +22,7 @@ flowchart LR
       Approver browsers, ssoossh clients and pam_ssoossh on hosts all reach
       ssoosshd. ssoosshd requires an OIDC provider and a database, either
       SQLite or PostgreSQL. Optionally it also uses an SMTP relay for mail, an
-      LDAP directory for enrichment and sync, and a NATS broker — which in
+      LDAP directory for enrichment and sync, and a NATS broker, which in
       turn allows a separate ssoosshd sign process holding the CA key in
       configuration, a key file, an ssh-agent or a PKCS#11 token. Clients present certificates to
       target hosts, whose sshd trusts the CA.
@@ -84,12 +84,14 @@ Delivery to the waiting client is the only copy of a certificate.
     POSIX users and groups to hosts.
 12. [Audit log](/ssoossh/operations/audit-log/) -- the shipped archive and the
     bounded table behind the UI.
-13. [Deployment diagnostics](/ssoossh/operations/diagnostics/) -- four
+13. [Deployment diagnostics](/ssoossh/operations/diagnostics/) -- five
     read-only checks of the public URL, proxy trust, and edge headers, to run
     once the edge is in place.
-14. [HSM and PKCS#11](/ssoossh/operations/hsm/) -- sourcing the CA key from a
+14. [Health checks](/ssoossh/operations/health-checks/) -- liveness and readiness
+    probes for each run mode, and `ssoosshd healthcheck` for containers.
+15. [HSM and PKCS#11](/ssoossh/operations/hsm/) -- sourcing the CA key from a
     token instead of the config file.
-15. [Operator FAQ](/ssoossh/operations/faq/) -- the short answers.
+16. [Operator FAQ](/ssoossh/operations/faq/) -- the short answers.
 
 Then trust the CA on the machines people log in to:
 [Trusting the CA in sshd](/ssoossh/hosts/sshd-trust/).

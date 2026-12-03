@@ -108,7 +108,12 @@ the sign queue.
 **Two option families are never granted from a request.** `ForceCommand` and
 `SourceAddresses` are dropped outright, because there is no configured
 ceiling to bound them against, and granting an unbounded client-requested
-critical option would break the rule above. `no-touch-required` is granted
+critical option would break the rule above. Only service certificates can
+carry a source-address restriction: either the pin the approver chooses, bounded
+by
+[`cert_options.service.source_address`](/ssoossh/reference/config/cert_options/service/#source_address),
+or a lifetime source rule with `pin_source_address`. Enabling both is a startup
+error. `no-touch-required` is granted
 only for service certificates, and only for an enrolled hardware-backed `sk-`
 key -- never for a client-generated one. `verify-required` is never used at
 all.
@@ -268,7 +273,9 @@ request, raise a ceiling, grant admin, or touch the audit trail. The roles
 fail closed -- an empty group authorizes nobody -- and admins inherit the
 auditor views rather than the reverse
 ([`admin.auditor_group`](/ssoossh/reference/config/admin/#auditor_group),
-[`admin.soc_group`](/ssoossh/reference/config/admin/#soc_group)).
+[`admin.soc_group`](/ssoossh/reference/config/admin/#soc_group)). Fleet key
+admin, set by [`admin.nss_key_group`](/ssoossh/reference/config/admin/#nss_key_group),
+sits outside that chain: it manages the NSS fleet keys, and admin implies it.
 
 The auditor's effective-configuration view is a fixed, deliberately chosen set
 of fields. It never shows the whole file, and never the CA key, client secret,
@@ -371,9 +378,10 @@ an anonymous bind:
   the `X-Ssoossh-Key-Secret` header off every request before the access log
   writes it, and records only the key id in logs and audit events.
 
-On the host the trust root is a pinned CA or public key, never the system
-store, so a host cannot be pointed at another server by DNS or a proxy
-variable.
+On the host the trust root is named explicitly: a CA file, or an SPKI pin on the
+server's public key. The host's system trust store is used only when
+`tls_ca_file: system` is written in the host's `nss.yaml`, never by default, so
+a host cannot be pointed at another server by DNS or a proxy variable.
 
 :::danger[Never write deny rules against directory groups]
 `nss-systemd` honours `SYSTEMD_BYPASS_USERDB` and `SYSTEMD_ONLY_USERDB` from
