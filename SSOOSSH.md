@@ -19,7 +19,7 @@
 
   ### Certificate types (each has its own `cert_options.<type>` block: `valid_duration` and `extensions` ceilings, `key_id_template`, `require`/`require_group`, `lifetime_policy`)
   - User: interactive SSH, started from `ssh_config` (`Match exec "ssoossh ssh login"` or ProxyCommand). A valid certificate is reused until it expires.
-  - Service: a person enrolls once in the browser. Retrieval is unattended, by an enrollment code bound to the public key and the option set. Every retrieval is logged. Enrollments can be expired and have holders and a notification email.
+  - Service: a person enrolls once in the browser. Retrieval is unattended, by an enrollment code bound to the public key and the option set. Every retrieval is logged. Enrollments can be expired and have holders and a notification email. The approver can also pin the certificates to source networks (the `source-address` critical option, enforced by the target host's sshd) and lock retrieval to source networks (checked by ssoosshd against the address it observes). Both are chosen from the addresses the request carried, widened no further than `cert_options.service.source_address` allows, off by default, and frozen at approval. A retrieval from outside the lock answers like an unknown code and is logged.
   - PAM: `sudo`, `su`, a password-less `sshd` stack and console `login`, through pam_ssoossh. The certificate lives about 30 seconds, is validated once and is discarded.
   - Console: login at a machine with no browser, approved with a typed code (`/c/<code>`), limited by `allowed_networks`.
 
@@ -38,7 +38,7 @@
   - Database: SQLite or Postgres, with migrations for both.
   - Roles come from OIDC groups named in config: admin implies SOC implies auditor. `admin.nss_key_group` (fleet key admin) is a fourth group outside that chain, which admin also implies. There is no admin role stored in the database.
   - The audit log is append-only and is swept by retention or row cap. Approval decisions record who, from where, when and what was granted.
-  - Email notifications cover certificates issued (user, PAM, console), service enrollments (created, redeemed, expiring, expired-code attempt), and an admin the directory sync disabled (always sent, no opt-out). Admins are also mailed when a directory sync holds a uid or gid change for their approval, with a weekly reminder while it waits; recipients come from each admin's last login. Users set their own notification preferences.
+  - Email notifications cover certificates issued (user, PAM, console), service enrollments (created, redeemed, expiring, expired-code attempt, retrieval from a blocked address), and an admin the directory sync disabled (always sent, no opt-out). Admins are also mailed when a directory sync holds a uid or gid change for their approval, with a weekly reminder while it waits; recipients come from each admin's last login. Users set their own notification preferences.
   - Each user has two detail levels, both stored on the server per user: one for the web UI and a separate one for email.
     - The defaults are set once, at the user's first login: advanced for SOC and admin, simplified for everyone else. A later change of groups never moves them.
     - The email level decides only whether a message adds its "Details" section (key IDs, serials, options). Users without a stored level, and a service code's notification address, get simplified.
@@ -74,6 +74,7 @@
   - Approval page:
     - shows what will be issued, with trimmed options struck through
     - has a principal picker that remembers the last approved set per browser
+    - for a service enrollment, offers source-address pickers for the certificate pin and the retrieval lock when the config enables them
     - offers a simplified or advanced detail level, saved to the user's account on the server (not per browser) and shared with the certificate and service code pages
   - User pages: dashboard, certificate detail, own history, service codes (holders, redemption log), console code entry, preferences (notification kinds, email detail level, web detail level), account, NSS keys (the keys of your own groups: create with a one-time secret, rotate, revoke, usage, rotation report).
   - Admin pages: users (audit timeline, disable and enable), audit, certificate history, service codes (expire), directory (with pending id changes and collisions), NSS directory (stored accounts and groups, what hosts are served, per-entry history and the date each membership was added), NSS keys (every fleet key, searchable by name, group, creator or source address and range), diagnostics, config, identity echo.
@@ -82,7 +83,7 @@
   - PAM `auth` module with an ephemeral keypair. It shares the principals-map file format with `ssoossh host`.
 
   ### Not built yet (designs in `docs/proposals/`; not shipped, but do not delete them)
-  - Admin elevation, client policy assertions, config coordination, service retrieval anomaly policy, service source-address restrictions, GUI client approval flow sections 1-5, LDAP GSSAPI bind, the rest of cloud HSM
+  - Admin elevation, client policy assertions, config coordination, service retrieval anomaly policy, retiring `pin_source_address` (step 7 of the service source-address restrictions), GUI client approval flow sections 1-5, LDAP GSSAPI bind, the rest of cloud HSM
   readiness and of the lifetime policy rework.
 
   ### Declined on purpose (see the Decisions page)
