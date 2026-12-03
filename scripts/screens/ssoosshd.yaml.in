@@ -1,0 +1,68 @@
+production: false
+ssh_key_file: "__STACK__/srv/ca"
+db:
+  provider: sqlite
+  connection_string: "file:__STACK__/srv/ssoossh.db?_busy_timeout=10000"
+http:
+  address: 127.0.0.1
+  port: 8081
+  public_url: http://localhost:8090
+  trusted_proxies: ["127.0.0.1/32"]
+  rate_limit: 1000
+  cert_request_rate_limit:
+    user: 100
+    service_enroll: 100
+    pam: 100
+    console: 100
+  service_code_rate_limit:
+    limit: 100
+authentication:
+  client_id: ssoossh
+  client_secret: screens-secret
+  provider_url: http://localhost:9000
+  scopes: "profile email groups"
+  fields:
+    username: preferred_username
+    name: name
+    email: email
+    groups: groups
+    other_accounts: other_accounts
+    service_accounts: service_accounts
+admin:
+  require_group: ssoossh-admins
+  soc_group: soc
+  auditor_group: auditors
+  nss_key_group: nss-key-admins
+ldap:
+  enabled: true
+  url: ldap://127.0.0.1:3389
+  bind_dn: cn=admin,dc=example,dc=com
+  bind_password: test
+  base_dn: dc=example,dc=com
+  schema: rfc2307
+  user_filter: "(uid={{.Username}})"
+  id_attribute: entryUUID
+nss:
+  enabled: true
+  disabled_filter: "(employeeType=disabled)"
+  sync_interval: 30s
+  full_sync_interval: 1m
+cert_options:
+  service:
+    source_address:
+      pin:
+        mode: optional
+      retrieval:
+        mode: optional
+mail:
+  enabled: true
+  from: "ssoossh@example.com"
+  smtp:
+    host: 127.0.0.1
+    port: 2525
+    tls: "off"
+branding:
+  org_name: "Example Corp"
+logging:
+  level: info
+  enable_stdout: true

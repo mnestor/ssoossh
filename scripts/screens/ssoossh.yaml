@@ -1,0 +1,4 @@
+server: http://localhost:8090
+try_open_browser: false
+use_agent: false
+fallback_file_agent: true
