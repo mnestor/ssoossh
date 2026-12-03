@@ -126,6 +126,36 @@ bounds the **code**
 not those certificates, which get their own lifetime at each redemption from
 [`cert_options.service.valid_duration`](/ssoossh/reference/config/cert_options/service/#valid_duration).
 
+### Restricting where the code and its certificates work
+
+Two optional restrictions are chosen on the same approval screen, each shown
+only when the server's configuration turns it on
+([`cert_options.service.source_address`](/ssoossh/reference/config/cert_options/service/#source_address)).
+`service enroll` reports the host's interface addresses, each with its
+network, and the server adds the address it saw the request come from. Both
+pickers list all of them, and the approver checks any mix and may widen each
+one to a network that contains it, up to the configured ceiling.
+
+- **Certificate pin.** Written into every certificate the code produces as
+  the `source-address` critical option, and enforced by the target host's
+  sshd against the address the job connects from. Behind NAT that is the
+  host's own interface address, not the address ssoossh saw, so the picker
+  starts on the reported addresses. It cannot be changed after approval.
+- **Retrieval lock.** Checked by the server at `service retrieve` against
+  the address it sees, so the picker starts on the address the request came
+  from. A retrieval from anywhere else is answered as if the code did not
+  exist, recorded in the redemption log as refused, and mailed to the
+  account's holders at most once per
+  [`notify_cooldown`](/ssoossh/reference/config/cert_options/service/#source_addressretrievalnotify_cooldown).
+  It never appears in a certificate.
+
+Every network the approver submits must contain one of the request's
+addresses, be no wider than `max_expansion` for its family, and sit inside
+`allowed_networks` when that is set. The server checks this again on approve;
+the page only explains a refusal before the click. A code approved with
+nothing selected, including every code approved before the setting was turned
+on, stays unrestricted.
+
 Because the account comes back with the code, the printed `ssh_config` recipe
 names it: the `Match user` block keys on the service account rather than a
 placeholder the operator has to fill in.
@@ -239,6 +269,7 @@ shows every build that used it, with the address it came from.
 | Lifetime of each certificate the code mints | [`cert_options.service.valid_duration`](/ssoossh/reference/config/cert_options/service/#valid_duration) |
 | Who may approve a service enrollment | [`cert_options.service.require`](/ssoossh/reference/config/cert_options/service/#require) |
 | Extensions a service certificate may carry | [`cert_options.service.extensions`](/ssoossh/reference/config/cert_options/service/#extensions) |
+| Where certificates and the code may be used from | [`cert_options.service.source_address`](/ssoossh/reference/config/cert_options/service/#source_address) |
 | Which accounts count as service accounts | [`authentication.fields.service_accounts`](/ssoossh/reference/config/authentication/#fieldsservice_accounts) |
 | The absolute service ceiling | [`max_service_cert_lifetime`](/ssoossh/reference/config/top-level/#max_service_cert_lifetime) |
 | Key ID for service certificates | [`cert_options.service.key_id_template`](/ssoossh/reference/config/cert_options/service/#key_id_template) |

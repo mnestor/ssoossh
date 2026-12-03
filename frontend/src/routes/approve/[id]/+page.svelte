@@ -44,6 +44,10 @@
 	let selectedExtensions = $state<string[]>([]);
 	let extensionsSeeded = $state(false);
 	let notificationEmail = $state('');
+	// Filled by the source-address pickers, which seed and own their rows;
+	// these are only what an approval sends.
+	let sourceAddressPin = $state<string[]>([]);
+	let retrievalNetworks = $state<string[]>([]);
 	// Bumped by Try again; the load below reads it, so a bump re-runs it.
 	let attempt = $state(0);
 
@@ -228,6 +232,8 @@
 					// approver expressed no choice" and leaves the request's
 					// own set alone.
 					extensions: detail?.type === 'service' ? selectedExtensions : undefined,
+					sourceAddressPin: detail?.type === 'service' ? sourceAddressPin : undefined,
+					retrievalNetworks: detail?.type === 'service' ? retrievalNetworks : undefined,
 					notificationEmail: notificationEmail.trim() || undefined
 				});
 				// Written on Approve only, and only where the picker was
@@ -303,6 +309,8 @@
 			{userPrincipals}
 			bind:selectedPrincipals
 			bind:selectedExtensions
+			bind:sourceAddressPin
+			bind:retrievalNetworks
 			onapprove={() => decide('approved')}
 			ondeny={() => decide('denied')}
 		/>

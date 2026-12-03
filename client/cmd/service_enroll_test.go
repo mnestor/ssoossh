@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -371,6 +372,27 @@ func TestRunServiceEnroll_ShouldGenerateAKeypairAndPrintTheCode(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "code-123") {
 		t.Errorf("expected the enrollment code in the output, got:\n%s", out.String())
+	}
+}
+
+// The host's interface addresses are the pin's candidates, so enroll must
+// report them. Compared against LocalInterfaceAddresses itself because the
+// set depends on the machine running the test.
+func TestRunServiceEnroll_ShouldReportTheHostsInterfaceAddresses(t *testing.T) {
+	client := &fakeAPIClient{result: &api.CertificateResult{Status: api.StatusEnrolled, Code: "code-123"}}
+	root, keyPath := enrollFixture(t, client)
+	var out bytes.Buffer
+
+	if err := runServiceEnroll(context.Background(), root, &out, &out, keyPath, false, nil); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if len(client.createdWithOpts) != 1 {
+		t.Fatalf("got %d requests, want 1", len(client.createdWithOpts))
+	}
+	got := client.createdWithOpts[0].SourceAddresses
+	if want := api.LocalInterfaceAddresses(); !slices.Equal(got, want) {
+		t.Errorf("got SourceAddresses %v, want %v", got, want)
 	}
 }
 

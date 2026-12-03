@@ -69,6 +69,13 @@ type Config struct {
 	// own cert_options.client_timeout.
 	RequestTimeout time.Duration `mapstructure:"request_timeout"`
 
+	// DialTimeout bounds each TCP connect to the server, the wait for
+	// approval's included. A host that is down then costs this rather than
+	// the standard library's 30 seconds in front of ssh, and with
+	// round-robin DNS the dialer splits it across the addresses, so a dead
+	// one is passed over in a fraction of it.
+	DialTimeout time.Duration `mapstructure:"dial_timeout"`
+
 	// FIPS steers key generation toward algorithms accepted by SSH
 	// implementations running in FIPS mode. When it's in effect, a
 	// non-approved sshkey.type is a hard error — see ResolveSSHKey. See

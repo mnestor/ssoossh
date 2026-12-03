@@ -94,6 +94,30 @@ describe('request-id encoding', () => {
 		expect(firstCall(fetchMock).url).toBe('/api/certs/requests/a%20b/approve');
 	});
 
+	it('should send the source-address selections under their wire names', async () => {
+		const fetchMock = okFetch();
+		await approveRequest('abc', {
+			serviceAccount: 'svc',
+			sourceAddressPin: ['10.1.1.0/24'],
+			retrievalNetworks: ['203.0.113.9/32']
+		});
+		expect(JSON.parse(String(firstCall(fetchMock).init.body))).toEqual({
+			service_account: 'svc',
+			source_address_pin: ['10.1.1.0/24'],
+			retrieval_networks: ['203.0.113.9/32']
+		});
+	});
+
+	it('should leave out an empty source-address selection', async () => {
+		const fetchMock = okFetch();
+		await approveRequest('abc', {
+			serviceAccount: 'svc',
+			sourceAddressPin: [],
+			retrievalNetworks: []
+		});
+		expect(JSON.parse(String(firstCall(fetchMock).init.body))).toEqual({ service_account: 'svc' });
+	});
+
 	it('should post rather than get when denying', async () => {
 		const fetchMock = okFetch();
 		await denyRequest('abc');

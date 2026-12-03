@@ -136,6 +136,15 @@ func (c *CertificateOptions) Validate() error {
 		return fmt.Errorf("cert_options.service.enrollment_duration must be greater than zero (the default is 8760h): a zero lifetime expires every enrollment code the moment it is issued")
 	}
 
+	// The source-address ceilings bound what an approver may select, so a
+	// bad one is caught here rather than as approvals that cannot succeed.
+	if err := c.Service.SourceAddress.Validate(); err != nil {
+		return err
+	}
+	if err := c.Service.validatePinAgainstLifetimePolicy(); err != nil {
+		return err
+	}
+
 	// Replaced keys fail loudly rather than being silently ignored: a
 	// require_group that stopped applying would widen who may approve, and
 	// a source-rule extensions list that stopped applying would widen what
@@ -216,7 +225,7 @@ func validateExtensionName(name string) error {
 	case "permit-X11-forwarding", "permit-agent-forwarding", "permit-port-forwarding", "permit-pty", "permit-user-rc":
 		return nil
 	case "source-address":
-		return fmt.Errorf("%q is an SSH critical option, not an extension: pin service certificates to a network with lifetime_policy.source_policy[].pin_source_address", name)
+		return fmt.Errorf("%q is an SSH critical option, not an extension: pin service certificates to a network with cert_options.service.source_address.pin", name)
 	case "force-command":
 		return fmt.Errorf("%q is an SSH critical option, not an extension", name)
 	case "verify-required":
@@ -350,7 +359,7 @@ type CertOptionsService struct {
 	//
 	// source-address is a critical option, not an extension, and listing it
 	// here is a startup error. Pin a service certificate to a network with
-	// lifetime_policy.source_policy[].pin_source_address.
+	// source_address.pin, or lifetime_policy.source_policy[].pin_source_address.
 	Extensions []string `mapstructure:"extensions" default:"[]"`
 
 	// EnrollmentDuration is how long the enrollment code minted at approval
@@ -379,6 +388,11 @@ type CertOptionsService struct {
 	// group membership and source network narrowing — see
 	// https://mnestor.github.io/ssoossh/operations/certificate-policy/.
 	LifetimePolicy LifetimePolicy `mapstructure:"lifetime_policy"`
+
+	// SourceAddress configures the source-address restrictions an approver
+	// may place on a service enrollment: a pin written into its
+	// certificates, and a lock on where its code may be redeemed from.
+	SourceAddress SourceAddressOptions `mapstructure:"source_address"`
 }
 
 // CertOptionsPAM configures issuance of PAM certificates: short-lived

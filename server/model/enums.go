@@ -252,3 +252,19 @@ const (
 	// NSSCollisionKindGroupName is two groups with one name (posix_groups).
 	NSSCollisionKindGroupName NSSCollisionKind = "group_name"
 )
+
+// RetrievalOutcome is how one `service retrieve` ended.
+type RetrievalOutcome string
+
+const (
+	// RetrievalOutcomeSucceeded is a certificate delivered to the caller.
+	RetrievalOutcomeSucceeded RetrievalOutcome = "succeeded"
+	// RetrievalOutcomeSignFailed is a code that validated and then produced
+	// no certificate: the signer failed or did not answer.
+	RetrievalOutcomeSignFailed RetrievalOutcome = "sign_failed"
+	// RetrievalOutcomeRefusedSource is a code presented from outside the
+	// enrollment's retrieval lock. No certificate was issued, no serial was
+	// allocated (CertificateSerial is 0), and the caller was told the code
+	// does not exist.
+	RetrievalOutcomeRefusedSource RetrievalOutcome = "refused_source"
+)

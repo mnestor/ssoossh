@@ -136,6 +136,7 @@ table enrollment_retrievals
   column certificate_serial type=bigint nullable=false default=<none>
   column enrollment_id type=text nullable=false default=<none>
   column id type=text nullable=false default=<none>
+  column outcome type=text nullable=true default=<none>
   column retrieved_at type=timestamp with time zone nullable=false default=<none>
   column source_ip type=text nullable=false default=''::text
   column succeeded type=boolean nullable=false default=false
@@ -153,11 +154,13 @@ table enrollments
   column id type=text nullable=false default=<none>
   column key_id type=text nullable=false default=''::text
   column last_expired_attempt_notified_at type=timestamp with time zone nullable=true default=<none>
+  column last_source_refused_notified_at type=timestamp with time zone nullable=true default=<none>
   column notification_email type=text nullable=false default=''::text
   column option_set type=text nullable=false default=''::text
   column principals type=text nullable=false default=''::text
   column public_key type=text nullable=false default=<none>
   column redeemed_at type=timestamp with time zone nullable=true default=<none>
+  column retrieval_networks type=text nullable=true default=<none>
   column service_account type=text nullable=false default=''::text
   column user_id type=text nullable=false default=<none>
   fk certificate_request_id -> certificate_requests.id on_delete=NO ACTION on_update=NO ACTION

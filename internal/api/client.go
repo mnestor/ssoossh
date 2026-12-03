@@ -136,11 +136,13 @@ type Config struct {
 	// sends no headers there until the request is decided.
 	RequestTimeout time.Duration
 
-	// DialTimeout bounds the TCP connect of each ordinary call, so an
-	// unreachable server fails fast while a slow answer still gets all of
-	// RequestTimeout. Zero keeps the standard library's 30 seconds. Like
-	// RequestTimeout it does not apply to the events stream. ssoossh-nss
-	// sets it to 2 seconds.
+	// DialTimeout bounds the TCP connect of each call, the events stream's
+	// included, so an unreachable server fails fast while a slow answer
+	// still gets all of RequestTimeout. With round-robin DNS the dialer
+	// splits it across the addresses, so it is also what a dead host costs
+	// before the next is tried. Zero keeps the standard library's 30
+	// seconds. ssoossh-nss sets it to 2 seconds, the client to its
+	// dial_timeout.
 	DialTimeout time.Duration
 
 	// UserAgent replaces the User-Agent header this client sends, for a
@@ -198,6 +200,10 @@ type HTTPClient struct {
 	// ignores the proxy environment.
 	direct bool
 
+	// dialTimeout is Config.DialTimeout, held for the events stream's
+	// transport, which is built per wait.
+	dialTimeout time.Duration
+
 	// keyID and keySecret are Config.KeyID and Config.KeySecret, sent only
 	// by the NSS lookups.
 	keyID     string
@@ -236,11 +242,7 @@ func NewClient(cfg Config) (*HTTPClient, error) {
 	}
 
 	transport := newTransport(tlsConfig, cfg.pinned())
-	if cfg.DialTimeout > 0 {
-		// Same keep-alive as http.DefaultTransport's dialer; only the
-		// connect bound changes.
-		transport.DialContext = (&net.Dialer{Timeout: cfg.DialTimeout, KeepAlive: 30 * time.Second}).DialContext
-	}
+	setDialTimeout(transport, cfg.DialTimeout)
 	transport.HTTP2 = healthChecks()
 
 	return &HTTPClient{
@@ -249,15 +251,16 @@ func NewClient(cfg Config) (*HTTPClient, error) {
 		// until a human decides, builds a client of its own (see sse.go).
 		// Without it a server that accepts the connection and never answers
 		// hangs the caller, which under ssh's Match exec means ssh itself.
-		http:      &http.Client{Transport: transport, Timeout: timeout},
-		timeout:   timeout,
-		serverURL: normalizeServerURL(cfg.ServerURL),
-		tlsConfig: tlsConfig,
-		userAgent: userAgent,
-		log:       cfg.Logger,
-		direct:    cfg.pinned(),
-		keyID:     cfg.KeyID,
-		keySecret: cfg.KeySecret,
+		http:        &http.Client{Transport: transport, Timeout: timeout},
+		timeout:     timeout,
+		serverURL:   normalizeServerURL(cfg.ServerURL),
+		tlsConfig:   tlsConfig,
+		userAgent:   userAgent,
+		log:         cfg.Logger,
+		direct:      cfg.pinned(),
+		dialTimeout: cfg.DialTimeout,
+		keyID:       cfg.KeyID,
+		keySecret:   cfg.KeySecret,
 	}, nil
 }
 
@@ -286,6 +289,28 @@ func newTransport(tlsConfig *tls.Config, direct bool) *http.Transport {
 	if direct {
 		transport.Proxy = nil
 	}
+	return transport
+}
+
+// setDialTimeout bounds transport's TCP connect by timeout; zero leaves
+// the cloned default. The keep-alive is http.DefaultTransport's; only the
+// connect bound changes.
+func setDialTimeout(transport *http.Transport, timeout time.Duration) {
+	if timeout > 0 {
+		transport.DialContext = (&net.Dialer{Timeout: timeout, KeepAlive: 30 * time.Second}).DialContext
+	}
+}
+
+// eventsTransport builds the events stream's transport: the same TLS,
+// proxy and dial settings as ordinary calls, and the same HTTP/2 health
+// checks. The stream is silent until a human decides, so a ping is the
+// only thing that tells a dead server from a slow decision; a connection
+// closed for a lost ping is a dropped stream, which waitForOutcome
+// reconnects from (see readOutcome).
+func (c *HTTPClient) eventsTransport() *http.Transport {
+	transport := newTransport(c.tlsConfig, c.direct)
+	setDialTimeout(transport, c.dialTimeout)
+	transport.HTTP2 = healthChecks()
 	return transport
 }
 

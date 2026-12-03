@@ -3423,6 +3423,33 @@ func TestCertRequestService_CreateRequest_ShouldNormalizeSourceAddresses(t *test
 			want:     []string{"10.0.0.5", linkLocal},
 		},
 		{
+			name:     "should keep a reported address with its prefix",
+			reported: []string{"10.1.1.5/24", "2001:db8::5/64"},
+			want:     []string{"10.1.1.5/24", "2001:db8::5/64"},
+		},
+		{
+			name:     "should treat a bare and a prefixed form of one address as one entry",
+			reported: []string{"10.1.1.5", "10.1.1.5/24"},
+			want:     []string{"10.1.1.5/24"},
+		},
+		{
+			name:     "should drop a link-local address reported with a prefix",
+			reported: []string{"fe80::1/64", "169.254.3.4/16", "10.1.1.5/24"},
+			want:     []string{"10.1.1.5/24"},
+		},
+		{
+			name:     "should not re-add an observed source IP the client reported with a prefix",
+			sourceIP: "10.1.1.5",
+			reported: []string{"10.1.1.5/24"},
+			want:     []string{"10.1.1.5/24"},
+		},
+		{
+			name:     "should union an observed source IP outside every reported prefix",
+			sourceIP: "203.0.113.9",
+			reported: []string{"10.1.1.5/24"},
+			want:     []string{"10.1.1.5/24", "203.0.113.9"},
+		},
+		{
 			name:     "should not re-add an observed source IP the client already reported twice",
 			sourceIP: "10.0.0.5",
 			reported: []string{"10.0.0.5", "10.0.0.5"},

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net"
 	"slices"
 	"strings"
 	"sync"
@@ -138,6 +137,15 @@ type ApprovalSelection struct {
 	// ServiceAccount. Service-type requests only; ignored for others. Empty
 	// means fan out. See model.Enrollment.NotificationEmail.
 	NotificationEmail string
+
+	// SourceAddressPin and RetrievalNetworks are the approver's chosen
+	// networks for the two source-address axes, service type only. Never
+	// trusted: approveServiceEnrollment re-checks each against the
+	// request's own addresses and cert_options.service.source_address (see
+	// sourceAddressAxisPolicy.resolveSelection), and discards either on a
+	// disabled axis.
+	SourceAddressPin  []string
+	RetrievalNetworks []string
 }
 
 // CertRequestProvider manages the pending-approval lifecycle for
@@ -378,43 +386,6 @@ func (s *CertRequestService) policyFor(certType model.CertificateType) (*certTyp
 // CreateRequest persists a new pending model.CertificateRequest for p and
 // returns its ID, which the client then waits on via Wait and the web UI
 // resolves via Approve/Deny.
-// normalizeSourceAddresses returns addrs with link-local addresses and
-// repeats removed, preserving first-seen order.
-//
-// Link-local (fe80::/10, 169.254.0.0/16) is dropped because it is meaningful
-// only within a single link: it cannot support a source-address restriction,
-// and it identifies nothing to a host the certificate is presented to. It is
-// also the main source of repeats, since net.IP.String() drops the IPv6 zone
-// and one address derived from a single MAC then arrives identically from
-// every interface carrying it.
-//
-// A value that does not parse as an IP is kept rather than discarded: it
-// says something about the client that sent it, and this is an audit record
-// before it is a policy input. Only what is positively identified as
-// link-local is removed.
-//
-// Linear scan rather than a map: this is one machine's interface addresses,
-// so a handful of entries at most, and keeping the caller's order keeps the
-// persisted value readable.
-func normalizeSourceAddresses(addrs []string) []string {
-	if len(addrs) == 0 {
-		return addrs
-	}
-	out := make([]string, 0, len(addrs))
-	for _, a := range addrs {
-		if ip := net.ParseIP(a); ip != nil && ip.IsLinkLocalUnicast() {
-			continue
-		}
-		if !slices.Contains(out, a) {
-			out = append(out, a)
-		}
-	}
-	if len(out) == 0 {
-		return nil
-	}
-	return out
-}
-
 func (s *CertRequestService) CreateRequest(ctx context.Context, p NewCertRequestParams) (CreatedRequest, error) {
 	// Resolved first: it carries the network gate that has to refuse before
 	// anything is persisted, and the budget the returned deadline comes
@@ -471,7 +442,7 @@ func (s *CertRequestService) CreateRequest(ctx context.Context, p NewCertRequest
 	// claim the client made, and it is worth recording even when the client
 	// reached ssoosshd over a link-local address.
 	p.RequestedOptions.SourceAddresses = normalizeSourceAddresses(p.RequestedOptions.SourceAddresses)
-	if p.SourceIP != "" && !slices.Contains(p.RequestedOptions.SourceAddresses, p.SourceIP) {
+	if p.SourceIP != "" && !sourceAddressesInclude(p.RequestedOptions.SourceAddresses, p.SourceIP) {
 		p.RequestedOptions.SourceAddresses = append(p.RequestedOptions.SourceAddresses, p.SourceIP)
 	}
 
@@ -751,6 +722,11 @@ type RequestDetail struct {
 	// know which toggles exist and Narrowed to know which of them start on.
 	SelectableExtensions []string
 
+	// SourceAddressPolicy is cert_options.service.source_address as the
+	// approval page needs it to render and pre-check the two pickers. Set
+	// for the service type only; nil for every other.
+	SourceAddressPolicy *SourceAddressPolicy
+
 	// Principals and ValidDuration are the other two things the certificate
 	// would carry that the requester does not choose.
 	Principals    []string
@@ -835,10 +811,19 @@ func (s *CertRequestService) Detail(ctx context.Context, requestID string, ident
 		}
 	}
 
+	var sourcePolicy *SourceAddressPolicy
+	if req.Type == model.CertificateTypeService {
+		sourcePolicy = &SourceAddressPolicy{
+			Pin:       policy.sourcePin.describe(),
+			Retrieval: policy.sourceRetrieval.describe(),
+		}
+	}
+
 	return &RequestDetail{
-		Request:   req,
-		Requested: requested,
-		Narrowed:  narrowRequestedOptions(policy, requested),
+		Request:             req,
+		Requested:           requested,
+		SourceAddressPolicy: sourcePolicy,
+		Narrowed:            narrowRequestedOptions(policy, requested),
 		// The ceiling itself, not this request's slice of it — see the
 		// field's own doc for why the two cannot be conflated.
 		SelectableExtensions: policy.extensions,
@@ -892,12 +877,12 @@ func (s *CertRequestService) lookupDecision(ctx context.Context, requestID strin
 //   - Extensions are narrowed to the intersection of requested and
 //     configured-permitted (server config is always the outer bound — see
 //     https://mnestor.github.io/ssoossh/internals/invariants/).
-//   - ForceCommand and SourceAddresses are dropped entirely: there's no server
-//     config concept yet to bound either against (source-address policy is
-//     explicitly "design in progress," see
-//     https://mnestor.github.io/ssoossh/internals/design-brief/), and granting
-//     an unbounded client-requested critical option would violate the same
-//     hard constraint. Revisit once that policy exists.
+//   - ForceCommand and SourceAddresses are dropped entirely: granting an
+//     unbounded client-requested critical option would violate the same
+//     hard constraint. A service certificate's source-address option comes
+//     only from the approver's pin, bounded by
+//     cert_options.service.source_address.pin (see sourceSelections.applyPin),
+//     or from lifetime_policy's pin_source_address.
 //   - NoTouchRequired is only ever granted for CertificateTypeService, per
 //     https://mnestor.github.io/ssoossh/internals/invariants/.
 //   - RequireGroup (service/PAM config) is enforced: identity must be
@@ -1157,11 +1142,19 @@ func (s *CertRequestService) approveServiceEnrollment(ctx context.Context, req m
 		return err
 	}
 
+	// The approver's source-address choices are checked before anything is
+	// written too, against the addresses this request carried as the
+	// client stored them, not anything the browser sent back.
+	sources, err := policy.resolveSourceSelections(req, selection)
+	if err != nil {
+		return err
+	}
+
 	// Compute certificate and enrollment-code lifetimes using the policy
 	// engine, then apply its extension grants and source-rule narrowing.
 	outcome := s.engine.evaluate(req.Type, identity, req.SourceIP, policy.validDuration, policy.enrollmentDuration)
 	effectiveDuration := outcome.duration
-	narrowed = outcome.narrowOptions(narrowed, req.SourceIP)
+	narrowed = sources.applyPin(outcome.narrowOptions(narrowed, req.SourceIP))
 
 	recordApproverExtensions(outcome, selection.Extensions, narrowed.Extensions, requestedByClient)
 
@@ -1251,6 +1244,10 @@ func (s *CertRequestService) approveServiceEnrollment(ctx context.Context, req m
 			// value means only that address. Same reasoning as
 			// AuditEnrollmentNotificationEmailSet.
 			"notification_email": notificationEmail,
+			// The approver's choice, recorded even when empty, so the
+			// audit trail shows a pin was offered and declined.
+			"source_address_pin": sources.pin,
+			"retrieval_networks": sources.retrieval,
 		},
 	}
 
@@ -1298,6 +1295,7 @@ func (s *CertRequestService) approveServiceEnrollment(ctx context.Context, req m
 			ExpiresAt:                  expiresAt,
 			CertificateDurationSeconds: &certDurationSeconds,
 			NotificationEmail:          notificationEmail,
+			RetrievalNetworks:          sources.retrievalJSON(),
 		}
 		if err := tx.Create(enrollment).Error; err != nil {
 			return fmt.Errorf("failed to create enrollment: %w", err)

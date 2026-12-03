@@ -20,6 +20,8 @@
 	import OptionDiffList from '#lib/components/OptionDiffList.svelte';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import SectionLabel from '#lib/components/SectionLabel.svelte';
+	import SourceAddressPicker from '#lib/components/SourceAddressPicker.svelte';
+	import { sourceCandidates } from '#lib/sourceAddress.js';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import TypeChip from '#lib/components/TypeChip.svelte';
 	import {
@@ -79,6 +81,18 @@
 		 * touched grants.
 		 */
 		selectedExtensions?: string[];
+		/**
+		 * The approver's source-address pin networks (service-type
+		 * requests, when cert_options.service.source_address.pin is on):
+		 * written into every certificate the enrollment produces.
+		 */
+		sourceAddressPin?: string[];
+		/**
+		 * The approver's retrieval lock networks (service-type requests,
+		 * when cert_options.service.source_address.retrieval is on): where
+		 * the code may be redeemed from. Never in a certificate.
+		 */
+		retrievalNetworks?: string[];
 		onapprove: () => void;
 		ondeny: () => void;
 	}
@@ -100,6 +114,8 @@
 		// it, which is why nothing caught this.
 		selectedPrincipals = $bindable([]),
 		selectedExtensions = $bindable([]),
+		sourceAddressPin = $bindable([]),
+		retrievalNetworks = $bindable([]),
 		onapprove,
 		ondeny
 	}: Props = $props();
@@ -225,6 +241,30 @@
 	const selectableExtensions = $derived(detail.selectable_extensions ?? []);
 	const picksExtensions = $derived(isServiceRequest && selectableExtensions.length > 0);
 	const showsExtensionPicker = $derived(picksExtensions && !hasDecisionRecord && !blocked);
+
+	// The two source-address pickers, service type only and only for an
+	// axis the server has on. Both offer every address the request carried:
+	// the ones the host reported and the one this server saw. They differ
+	// in which rows start checked, because they are enforced in different
+	// places. The pin is checked by the target host against the address
+	// the job connects from, which under NAT is the host's own interface
+	// address; the lock is checked by this server against the address it
+	// sees, which is the one it saw here. An address the host reported
+	// with its link is one of its own interfaces even when this server
+	// also saw it (no NAT in between), so the pin starts on it too.
+	const sourcePolicy = $derived(isServiceRequest ? detail.source_address_policy : undefined);
+	const candidates = $derived(
+		sourceCandidates(detail.requested.source_addresses ?? [], detail.source_ip)
+	);
+	const pinEnabled = $derived(!!sourcePolicy && sourcePolicy.pin.mode !== 'disabled');
+	const retrievalEnabled = $derived(!!sourcePolicy && sourcePolicy.retrieval.mode !== 'disabled');
+	let pinProblem = $state<string | null>(null);
+	let retrievalProblem = $state<string | null>(null);
+	// Shown beside Approve, which waits on it: the picker that caused it
+	// can be a screen away.
+	const sourceProblem = $derived(
+		(pinEnabled ? pinProblem : null) ?? (retrievalEnabled ? retrievalProblem : null)
+	);
 
 	/** toggleExtension adds extension to the selection or removes it. */
 	function toggleExtension(extension: string) {
@@ -968,6 +1008,38 @@
 										the account.
 									</span>
 								</label>
+								{#if pinEnabled && sourcePolicy}
+									{#key detail.id}
+										<SourceAddressPicker
+											axis="pin"
+											title="Certificate pin"
+											description="Written into every certificate this code produces as source-address. Target hosts refuse the certificate from anywhere else, so choose the addresses the job connects from: behind NAT, the ones reported by the client."
+											emptyText="No pin: certificates from this code work from any address."
+											policy={sourcePolicy.pin}
+											{candidates}
+											startsChecked={(c) => !c.observed || c.link !== undefined}
+											disabled={busy}
+											bind:networks={sourceAddressPin}
+											bind:problem={pinProblem}
+										/>
+									{/key}
+								{/if}
+								{#if retrievalEnabled && sourcePolicy}
+									{#key detail.id}
+										<SourceAddressPicker
+											axis="retrieval"
+											title="Retrieval lock"
+											description="Where this code may be redeemed from. This server checks it against the address it sees, so choose the address it saw this request come from. A refused attempt is logged and the account's holders are told."
+											emptyText="No lock: this code can be redeemed from any address."
+											policy={sourcePolicy.retrieval}
+											{candidates}
+											startsChecked={(c) => c.observed}
+											disabled={busy}
+											bind:networks={retrievalNetworks}
+											bind:problem={retrievalProblem}
+										/>
+									{/key}
+								{/if}
 							</div>
 						</div>
 					{/if}
@@ -1014,7 +1086,11 @@
 							<Icon name="x" size="sm" />
 							Deny
 						</Button>
-						{#if picksPrincipals && selectedPrincipals.length === 0}
+						{#if sourceProblem}
+							<span class="mr-auto text-dense text-ink-muted" data-testid="approve-needs-source">
+								{sourceProblem}
+							</span>
+						{:else if picksPrincipals && selectedPrincipals.length === 0}
 							<!-- Beside the button it explains: the picker that
 							     emptied it can be a screen away at the advanced level. -->
 							<span class="mr-auto text-dense text-ink-muted" data-testid="approve-needs-principal">
@@ -1025,7 +1101,8 @@
 							testid="approve-button"
 							{busy}
 							disabled={(isServiceRequest && !selectedServiceAccount) ||
-								(picksPrincipals && selectedPrincipals.length === 0)}
+								(picksPrincipals && selectedPrincipals.length === 0) ||
+								!!sourceProblem}
 							onclick={onapprove}
 						>
 							<Icon name="check" size="sm" />

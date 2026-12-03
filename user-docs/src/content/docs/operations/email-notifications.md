@@ -369,6 +369,7 @@ Sixteen kinds. Every one ships three templates, named
 | `service_enrollment_redeemed` | one of the codes is redeemed for a certificate, including failed attempts | every holder, or the notification address | on |
 | `service_enrollment_expiring` | a code is close to expiring: weekly inside the reminder window, then daily over the final week | every holder, or the notification address | on |
 | `service_enrollment_expired_attempt` | an expired code is presented for redemption | every holder, or the notification address | on |
+| `service_enrollment_source_refused` | a live code is presented from outside the networks its approver allowed, at most once per `cert_options.service.source_address.retrieval.notify_cooldown` | every holder, or the notification address | on |
 | `user_certificate_issued` | an interactive SSH certificate is signed for you | the person the certificate is for | off |
 | `pam_certificate_issued` | a certificate is signed for a local `sudo` or `su` on your behalf | the person the certificate is for | off |
 | `console_certificate_issued` | a certificate is signed for a console login you approved with a typed code | the person who approved | off |
@@ -512,6 +513,36 @@ Templates:
 | `.SourceIP` | `string` | The address the attempt came from. |
 | `.AttemptedAt` | `time.Time` | When the expired code was presented. |
 | `.CodeExpiredAt` | `time.Time` | When the code stopped being redeemable. |
+| `.ServerURL` | `string` | The server's public origin, for links back to the enrollment. |
+| `.Advanced` | `bool` | True when the recipient chose the advanced email detail level, false for simplified. Set per recipient at delivery; a template that ignores it sends the same message at both levels. |
+
+
+### Service code used from a blocked address
+
+`service_enrollment_source_refused`
+
+Sent when a service code is presented for redemption from outside the networks its approver allowed: either the job has moved, or someone else holds the code.
+
+Default: **on**.
+
+Templates:
+
+- `service_enrollment_source_refused.subject.tmpl`
+- `service_enrollment_source_refused.txt.tmpl`
+- `service_enrollment_source_refused.html.tmpl`
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `.ServiceAccount` | `string` | The service account the enrollment belongs to. |
+| `.RequestID` | `string` | The certificate request the enrollment came from, or empty for an enrollment with no linked request. |
+| `.EnrollmentID` | `string` | The enrollment whose code was presented. |
+| `.KeyID` | `string` | The SSH certificate key ID fixed at approval time. |
+| `.Principals` | `[]string` | The certificate principals fixed at approval time. |
+| `.PublicKeyFingerprint` | `string` | SHA256 fingerprint of the enrolled public key. |
+| `.PublicKeyType` | `string` | SSH algorithm of the enrolled public key, e.g. ssh-ed25519. |
+| `.SourceIP` | `string` | The address the refused attempt came from. |
+| `.AttemptedAt` | `time.Time` | When the code was presented. |
+| `.AllowedNetworks` | `[]string` | The networks the approver allowed this code to be redeemed from. |
 | `.ServerURL` | `string` | The server's public origin, for links back to the enrollment. |
 | `.Advanced` | `bool` | True when the recipient chose the advanced email detail level, false for simplified. Set per recipient at delivery; a template that ignores it sends the same message at both levels. |
 

@@ -27,12 +27,13 @@
 //
 //   - Values written through GORM. Handled here, by Plugin, so a new write
 //     path cannot reintroduce the bug by forgetting a .UTC() call.
-//   - Values used as query parameters. GORM builds its bound parameters
-//     inside the query callback itself, with no hook in between, so these
-//     cannot be intercepted generically. Callers that compare against a
-//     time column must pass a UTC value; see CertRequestService.ttlCutoff
-//     and strandedCutoff, and the regression tests in dbtime_test.go and
-//     server/service/sweep_test.go.
+//   - Values used as query parameters. GORM has no callback between
+//     building a statement's bound parameters and running it, so Plugin
+//     cannot reach these. On SQLite they are normalized by the dialector
+//     instead: every SQLite handle is opened with OpenSQLite, whose
+//     BindVarTo rewrites each bound time as it is appended. A caller may
+//     pass time.Now() as it is. The regression tests are in
+//     dbtime_param_test.go and server/service/sweep_test.go.
 package dbtime
 
 import (

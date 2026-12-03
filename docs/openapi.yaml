@@ -353,7 +353,9 @@ components:
         source_addresses:
           description: |-
             SourceAddresses are the caller's own interface addresses, unioned
-            server-side with the address the request was observed from.
+            server-side with the address the request was observed from. Each is
+            a bare address ("10.1.1.5") or an address with its interface's
+            prefix length, host bits kept ("10.1.1.5/24").
           items:
             type: string
           type: array
@@ -640,6 +642,21 @@ components:
       - PosixStatusActive
       - PosixStatusDisabled
       - PosixStatusDeleted
+    model.RetrievalOutcome:
+      description: |-
+        Outcome says how the redemption ended: succeeded, sign_failed, or
+        refused_source for one presented from outside the enrollment's
+        retrieval lock, which has no certificate and a serial of 0. Absent
+        for rows written before outcomes were recorded.
+      enum:
+      - succeeded
+      - sign_failed
+      - refused_source
+      type: string
+      x-enum-varnames:
+      - RetrievalOutcomeSucceeded
+      - RetrievalOutcomeSignFailed
+      - RetrievalOutcomeRefusedSource
     openapidoc.AccountHoldersEnvelope:
       properties:
         data:
@@ -1160,6 +1177,17 @@ components:
         retrieval_count:
           description: RetrievalCount counts every logged redemption attempt.
           type: integer
+        retrieval_networks:
+          description: |-
+            RetrievalNetworks is the enrollment's retrieval lock: the only
+            networks `service retrieve` may redeem its code from. Absent means no
+            lock. A stored lock the server cannot read refuses every address and
+            is sent as one entry saying so, not a network. Never part of a
+            certificate; the pin, if any, is Options.SourceAddresses.
+          items:
+            type: string
+          type: array
+          uniqueItems: false
         service_account:
           description: |-
             ServiceAccount is the account this code was approved for, and who owns
@@ -1649,8 +1677,34 @@ components:
             type: string
           type: array
           uniqueItems: false
+        retrieval_networks:
+          description: |-
+            RetrievalNetworks is the approver's chosen networks `service
+            retrieve` may redeem the resulting enrollment's code from, as CIDRs.
+            Service-type requests only; bounded by
+            cert_options.service.source_address.retrieval exactly as
+            SourceAddressPin is by the pin's settings. Never written into a
+            certificate. Empty means no lock, refused when the lock is required.
+          items:
+            type: string
+          type: array
+          uniqueItems: false
         service_account:
           type: string
+        source_address_pin:
+          description: |-
+            SourceAddressPin is the approver's chosen networks for the
+            source-address critical option every certificate from the resulting
+            enrollment carries, as CIDRs. Service-type requests only; ignored
+            for others and when cert_options.service.source_address.pin is
+            disabled. Each must contain an address the request carried, be no
+            wider than the configured ceiling, and sit inside the configured
+            allowed networks; the server re-checks every one. Empty means no pin,
+            refused when the pin is required.
+          items:
+            type: string
+          type: array
+          uniqueItems: false
       type: object
     webtypes.AuditEventResponse:
       properties:
@@ -2353,6 +2407,8 @@ components:
             and for the same reason.
           example: "0"
           type: string
+        outcome:
+          $ref: '#/components/schemas/model.RetrievalOutcome'
         retrieved_at:
           type: string
         source_ip:
@@ -2360,7 +2416,8 @@ components:
         succeeded:
           description: |-
             Succeeded is false for a redemption that passed code validation but
-            failed at signing — still worth surfacing: someone held the code.
+            failed at signing or at the retrieval lock — still worth surfacing:
+            someone held the code.
           type: boolean
       required:
       - certificate_serial
@@ -4046,6 +4103,8 @@ components:
             type: string
           type: array
           uniqueItems: false
+        source_address_policy:
+          $ref: '#/components/schemas/webtypes.SourceAddressPolicyResponse'
         source_ip:
           type: string
         status:
@@ -4198,6 +4257,17 @@ components:
             RetrievalCount counts every logged redemption attempt, including
             those that failed at signing — someone held the code either way.
           type: integer
+        retrieval_networks:
+          description: |-
+            RetrievalNetworks is the enrollment's retrieval lock: the only
+            networks `service retrieve` may redeem its code from. Absent means no
+            lock. A stored lock the server cannot read refuses every address and
+            is sent as one entry saying so, not a network. Never part of a
+            certificate; the pin, if any, is Options.SourceAddresses.
+          items:
+            type: string
+          type: array
+          uniqueItems: false
         service_account:
           description: |-
             ServiceAccount is the account this code was approved for, and who
@@ -4245,6 +4315,53 @@ components:
             thing here, because clearing the address is the whole reason to send
             an empty one.
           type: string
+      type: object
+    webtypes.SourceAddressAxisResponse:
+      properties:
+        allowed_networks:
+          description: |-
+            AllowedNetworks, when not empty, are the only networks a selection
+            may sit inside.
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        max_entries:
+          description: |-
+            MaxEntries is the most networks a selection may hold after
+            overlapping ones collapse.
+          type: integer
+        max_expansion_ipv4:
+          description: |-
+            MaxExpansionIPv4 and MaxExpansionIPv6 are the shortest prefix length
+            a selection may have in each family.
+          type: integer
+        max_expansion_ipv6:
+          type: integer
+        mode:
+          description: Mode is disabled, optional or required.
+          type: string
+      required:
+      - allowed_networks
+      - max_entries
+      - max_expansion_ipv4
+      - max_expansion_ipv6
+      - mode
+      type: object
+    webtypes.SourceAddressPolicyResponse:
+      description: |-
+        SourceAddressPolicy is cert_options.service.source_address, for a
+        service-type request only: what the approval page needs to render the
+        pin and retrieval pickers and check a network before it is sent. The
+        server re-checks every selection on approve. Absent for other types.
+      properties:
+        pin:
+          $ref: '#/components/schemas/webtypes.SourceAddressAxisResponse'
+        retrieval:
+          $ref: '#/components/schemas/webtypes.SourceAddressAxisResponse'
+      required:
+      - pin
+      - retrieval
       type: object
     webtypes.UpdateDisplayPreferencesBody:
       properties:

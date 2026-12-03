@@ -61,6 +61,7 @@ import ServiceCodeDetail from './ServiceCodeDetail.svelte';
 import ServiceCodeFacts from './ServiceCodeFacts.svelte';
 import ServiceCodeRow from './ServiceCodeRow.svelte';
 import SimplifiedHint from './SimplifiedHint.svelte';
+import SourceAddressPicker from './SourceAddressPicker.svelte';
 import StatusBadge from './StatusBadge.svelte';
 import ThemeToggle from './ThemeToggle.svelte';
 import TypeBadge from './TypeBadge.svelte';
@@ -441,6 +442,28 @@ const cases: [string, any, Record<string, unknown>][] = [
 	['RailUserMenu', RailUserMenu, { identity: 'alice@example.com', onsignout: vi.fn() }],
 	['RedemptionHistory', RedemptionHistory, { retrievals: [], total: 0 }],
 	['SearchInput', SearchInput, { label: 'Search certificates', onsearch: vi.fn() }],
+	[
+		'SourceAddressPicker',
+		SourceAddressPicker,
+		{
+			axis: 'pin',
+			title: 'Certificate pin',
+			description: 'Written into every certificate this code produces.',
+			emptyText: 'No pin.',
+			policy: {
+				mode: 'optional',
+				max_expansion_ipv4: 24,
+				max_expansion_ipv6: 64,
+				allowed_networks: [],
+				max_entries: 8
+			},
+			candidates: [
+				{ address: '10.1.1.5', link: '10.1.1.5/24', observed: false, family: 4 },
+				{ address: '203.0.113.9', observed: true, family: 4 }
+			],
+			startsChecked: () => true
+		}
+	],
 	[
 		'SecretPanel',
 		SecretPanel,

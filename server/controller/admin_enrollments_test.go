@@ -333,6 +333,7 @@ func TestGetEnrollmentDetailHandler_ShouldReturnTheEnrollmentAndItsRetrievalLog(
 					{RetrievedAt: firstRetrieved.Add(-time.Hour), SourceIP: "10.1.2.4", Succeeded: false},
 				},
 			},
+			RedemptionCount: 1,
 		},
 	}
 
@@ -367,11 +368,11 @@ func TestGetEnrollmentDetailHandler_ShouldReturnTheEnrollmentAndItsRetrievalLog(
 		t.Errorf("enrollment.public_key_fingerprint = %v, want SHA256:def", resp.Data.Enrollment["public_key_fingerprint"])
 	}
 
-	// retrieval_count on the detail response is the log's Total, not the
-	// length of the page -- the log is paged (RetrievalPageSize), so those
-	// two differ for any well-used code.
-	if got, _ := resp.Data.Enrollment["retrieval_count"].(float64); got != 2 {
-		t.Errorf("enrollment.retrieval_count = %v, want 2", got)
+	// retrieval_count on the detail response is the redemption count, not
+	// the log's Total (which also holds attempts the retrieval lock
+	// refused) and not the length of the page.
+	if got, _ := resp.Data.Enrollment["retrieval_count"].(float64); got != 1 {
+		t.Errorf("enrollment.retrieval_count = %v, want 1", got)
 	}
 	if resp.Data.RetrievalTotal != 2 {
 		t.Errorf("retrieval_total = %d, want 2", resp.Data.RetrievalTotal)

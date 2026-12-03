@@ -22,6 +22,7 @@ content ships as the `ssoossh.yaml(5)` man page and as the annotated
 | [`capubkey`](#capubkey) | string or list | `empty` |
 | [`insecure_skip_verify`](#insecure_skip_verify) | bool | `false` |
 | [`request_timeout`](#request_timeout) | duration | `2m` |
+| [`dial_timeout`](#dial_timeout) | duration | `5s` |
 
 ### `server`
 
@@ -121,6 +122,31 @@ minutes. Zero and negative values are refused.
 ```yaml
 request_timeout: 2m
 ```
+
+### `dial_timeout`
+
+`duration`, default `5s`
+
+The longest a TCP connect to the server may take, for every call and for the
+wait for a browser approval. Under `Match exec`, a server host that is down
+costs this in front of `ssh`, where the standard library's own limit would be
+30 seconds.
+
+When the server's name resolves to several addresses (round-robin DNS), the
+client tries them in turn and splits this budget between them, giving each at
+least two seconds where the budget allows. A dead address is passed over and
+the next one tried. The TLS handshake is not part of it. Zero and negative
+values are refused.
+
+```yaml
+dial_timeout: 5s
+```
+
+While a request waits for approval, the client also sends an HTTP/2 ping
+whenever the server has been silent for 15 seconds. A server that has died, or
+a path that has stopped carrying traffic, fails the ping within 5 seconds,
+and the client reconnects and keeps waiting. With several instances behind
+the name, any of them can deliver the certificate.
 
 ## Key storage
 

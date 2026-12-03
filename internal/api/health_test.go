@@ -91,11 +91,99 @@ func TestNewClient_ShouldInstallHTTP2HealthChecksWhenBuilt(t *testing.T) {
 	}
 }
 
-func TestNewTransport_ShouldLeaveTheEventsStreamWithoutPingsWhenBuilt(t *testing.T) {
+func TestEventsTransport_ShouldInstallHTTP2HealthChecksWhenBuilt(t *testing.T) {
 	t.Parallel()
 
-	if got := newTransport(nil, false).HTTP2; got != nil && got.SendPingTimeout != 0 {
-		t.Errorf("HTTP2 = %+v, want no health check on the events stream", got)
+	c, err := NewClient(Config{ServerURL: "https://ssh.example.test"})
+	if err != nil {
+		t.Fatalf("NewClient() error = %v", err)
+	}
+	if got := c.eventsTransport().HTTP2; got == nil || got.SendPingTimeout != pingAfter || got.PingTimeout != pingTimeout {
+		t.Errorf("HTTP2 = %+v, want the same health checks as ordinary calls", got)
+	}
+}
+
+// 192.0.2.1 (TEST-NET-1) is never routed, so a connect to it usually
+// hangs until the dialer gives up. A network that refuses it at once
+// proves nothing about the timeout, so the test skips there.
+func TestEventsTransport_ShouldBoundTheConnectByTheDialTimeout(t *testing.T) {
+	t.Parallel()
+
+	const dialTimeout = 300 * time.Millisecond
+	c, err := NewClient(Config{ServerURL: "https://ssh.example.test", DialTimeout: dialTimeout})
+	if err != nil {
+		t.Fatalf("NewClient() error = %v", err)
+	}
+	transport := c.eventsTransport()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	start := time.Now()
+	conn, err := transport.DialContext(ctx, "tcp", "192.0.2.1:443")
+	elapsed := time.Since(start)
+	if err == nil {
+		_ = conn.Close()
+		t.Skip("192.0.2.1 accepted a connection on this network")
+	}
+	if elapsed < dialTimeout-50*time.Millisecond {
+		t.Skipf("the network refused 192.0.2.1 at once (%v), so the timeout was never reached", err)
+	}
+	if elapsed > 3*time.Second {
+		t.Errorf("connect took %s, want it cut off near the %s dial timeout", elapsed, dialTimeout)
+	}
+}
+
+// The field failure on the events stream: the server goes silent while a
+// human decides (it sends nothing until then), so only a ping can tell a
+// dead path from a slow decision. The lost ping closes the connection and
+// the wait reconnects to whichever server answers.
+func TestEventsStream_ShouldReconnectWhenAPingGoesUnanswered(t *testing.T) {
+	t.Parallel()
+
+	var attempts atomic.Int32
+	firstArrived := make(chan struct{})
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if attempts.Add(1) == 1 {
+			close(firstArrived)
+			<-r.Context().Done() // undecided: say nothing
+			return
+		}
+		writeSSEEvent(w, "approved", map[string]string{"certificate": "ssh-ed25519-cert-v01@openssh.com AAAA..."})
+	}))
+	server.EnableHTTP2 = true
+	server.StartTLS()
+	t.Cleanup(server.Close)
+
+	proxy, err := blackhole.Start(server.Listener.Addr().String())
+	if err != nil {
+		t.Fatalf("start the proxy: %v", err)
+	}
+	t.Cleanup(func() { _ = proxy.Close() })
+
+	c, err := NewClient(Config{
+		ServerURL:   "https://" + proxy.Addr(),
+		TLSSPKIPins: []string{pinOf(server.Certificate())},
+		DialTimeout: time.Second,
+	})
+	if err != nil {
+		t.Fatalf("NewClient() error = %v", err)
+	}
+	transport := c.eventsTransport()
+	transport.HTTP2 = &http.HTTP2Config{SendPingTimeout: 100 * time.Millisecond, PingTimeout: 100 * time.Millisecond}
+
+	go func() {
+		<-firstArrived
+		proxy.Drop(blackhole.Upstream)
+	}()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	result, err := waitForOutcome(ctx, transport, "https://"+proxy.Addr()+"/api/certs/requests/x/events")
+	if err != nil {
+		t.Fatalf("got %v, want the outcome from a fresh connection", err)
+	}
+	if result.Status != StatusApproved {
+		t.Errorf("got status %q, want %q", result.Status, StatusApproved)
 	}
 }
 

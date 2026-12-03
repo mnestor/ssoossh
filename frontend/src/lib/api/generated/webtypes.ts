@@ -998,6 +998,26 @@ export interface ApproveRequestBody {
 	 * the ceiling drops it rather than granting it.
 	 */
 	extensions?: string[];
+	/**
+	 * SourceAddressPin is the approver's chosen networks for the
+	 * source-address critical option every certificate from the resulting
+	 * enrollment carries, as CIDRs. Service-type requests only; ignored
+	 * for others and when cert_options.service.source_address.pin is
+	 * disabled. Each must contain an address the request carried, be no
+	 * wider than the configured ceiling, and sit inside the configured
+	 * allowed networks; the server re-checks every one. Empty means no pin,
+	 * refused when the pin is required.
+	 */
+	source_address_pin?: string[];
+	/**
+	 * RetrievalNetworks is the approver's chosen networks `service
+	 * retrieve` may redeem the resulting enrollment's code from, as CIDRs.
+	 * Service-type requests only; bounded by
+	 * cert_options.service.source_address.retrieval exactly as
+	 * SourceAddressPin is by the pin's settings. Never written into a
+	 * certificate. Empty means no lock, refused when the lock is required.
+	 */
+	retrieval_networks?: string[];
 }
 /**
  * ResolveCodeRequestBody is the body of the console code-submission
@@ -1040,9 +1060,17 @@ export interface EnrollmentRetrievalResponse {
 	certificate_serial: string;
 	/**
 	 * Succeeded is false for a redemption that passed code validation but
-	 * failed at signing — still worth surfacing: someone held the code.
+	 * failed at signing or at the retrieval lock — still worth surfacing:
+	 * someone held the code.
 	 */
 	succeeded: boolean;
+	/**
+	 * Outcome says how the redemption ended: succeeded, sign_failed, or
+	 * refused_source for one presented from outside the enrollment's
+	 * retrieval lock, which has no certificate and a serial of 0. Absent
+	 * for rows written before outcomes were recorded.
+	 */
+	outcome?: any /* model.RetrievalOutcome */;
 }
 /**
  * EnrollmentRetrievalsResponse is the retrieval log for one service
@@ -1199,6 +1227,14 @@ export interface ServiceEnrollmentResponse {
 	 * fan out, which is the default. Any holder may change it.
 	 */
 	notification_email?: string;
+	/**
+	 * RetrievalNetworks is the enrollment's retrieval lock: the only
+	 * networks `service retrieve` may redeem its code from. Absent means no
+	 * lock. A stored lock the server cannot read refuses every address and
+	 * is sent as one entry saying so, not a network. Never part of a
+	 * certificate; the pin, if any, is Options.SourceAddresses.
+	 */
+	retrieval_networks?: string[];
 }
 /**
  * ServiceEnrollmentsResponse is the caller's own approved service
@@ -1300,6 +1336,14 @@ export interface AdminEnrollmentResponse {
 	 * credential; changing it needs SOC.
 	 */
 	notification_email?: string;
+	/**
+	 * RetrievalNetworks is the enrollment's retrieval lock: the only
+	 * networks `service retrieve` may redeem its code from. Absent means no
+	 * lock. A stored lock the server cannot read refuses every address and
+	 * is sent as one entry saying so, not a network. Never part of a
+	 * certificate; the pin, if any, is Options.SourceAddresses.
+	 */
+	retrieval_networks?: string[];
 }
 /**
  * AdminEnrollmentsResponse is one page of all service enrollments, newest
@@ -1333,6 +1377,40 @@ export interface ClientPolicyResponse {
 	 * Omitted when policy was silent, which is not the same as false.
 	 */
 	fips?: boolean;
+}
+/**
+ * SourceAddressAxisResponse is one source-address axis's settings. A
+ * disabled axis carries only its mode.
+ */
+export interface SourceAddressAxisResponse {
+	/**
+	 * Mode is disabled, optional or required.
+	 */
+	mode: string;
+	/**
+	 * MaxExpansionIPv4 and MaxExpansionIPv6 are the shortest prefix length
+	 * a selection may have in each family.
+	 */
+	max_expansion_ipv4: number /* int */;
+	max_expansion_ipv6: number /* int */;
+	/**
+	 * AllowedNetworks, when not empty, are the only networks a selection
+	 * may sit inside.
+	 */
+	allowed_networks: string[];
+	/**
+	 * MaxEntries is the most networks a selection may hold after
+	 * overlapping ones collapse.
+	 */
+	max_entries: number /* int */;
+}
+/**
+ * SourceAddressPolicyResponse is both source-address axes of a service
+ * enrollment: the certificate pin and the retrieval lock.
+ */
+export interface SourceAddressPolicyResponse {
+	pin: SourceAddressAxisResponse;
+	retrieval: SourceAddressAxisResponse;
 }
 /**
  * CertificateOptionsResponse is one side of the requested/granted pair the
@@ -1456,6 +1534,13 @@ export interface RequestDetailResponse {
 	 * to know which toggles exist and Granted to know which start on.
 	 */
 	selectable_extensions?: string[];
+	/**
+	 * SourceAddressPolicy is cert_options.service.source_address, for a
+	 * service-type request only: what the approval page needs to render the
+	 * pin and retrieval pickers and check a network before it is sent. The
+	 * server re-checks every selection on approve. Absent for other types.
+	 */
+	source_address_policy?: SourceAddressPolicyResponse;
 	created_at: string;
 	approval_url: string;
 	is_owned_by_you: boolean;

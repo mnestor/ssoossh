@@ -334,6 +334,7 @@ func newAPIClientFromConfig(cfg *config.Config) (api.Client, error) {
 		ServerURL:      cfg.Server,
 		SkipVerifySSL:  cfg.SkipVerifySSL,
 		RequestTimeout: cfg.RequestTimeout,
+		DialTimeout:    cfg.DialTimeout,
 		// The client is a terminal program, so its tracing belongs on the
 		// handler installed by installTracing. pam_ssoossh deliberately
 		// passes no logger — see api.Config.Logger.

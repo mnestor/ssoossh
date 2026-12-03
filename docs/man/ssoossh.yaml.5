@@ -111,6 +111,15 @@ Does not limit the wait for a browser approval. Raise it if the server's
 is above 20m, since a service certificate retrieval waits on signing for up
 to a tenth of that.
 .TP
+.BI dial_timeout: " duration"
+The longest a TCP connect to the server may take, for every call and for the
+wait for a browser approval, so a host that is down costs this in front of
+.B ssh
+rather than 30 seconds. With several addresses for the server's name it is
+split across them. Default:
+.BR 5s .
+Zero and negative values are refused.
+.TP
 .B sshkey:
 Selects the algorithm and size of the keypair generated for each new
 certificate (a fresh keypair is generated every time one is needed, so this
