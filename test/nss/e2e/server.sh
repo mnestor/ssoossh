@@ -96,6 +96,22 @@ start_server() {
 	done
 }
 
+# wait_oidc PID: wait up to 30 s for the OIDC mock to serve its discovery
+# document. ssoosshd discovers the provider while it starts and exits when
+# it cannot, so starting it before the mock listens fails the job at random.
+wait_oidc() {
+	i=0
+	until curl -fsS http://127.0.0.1:9000/.well-known/openid-configuration >/dev/null 2>&1; do
+		i=$((i + 1))
+		if [ "$i" -gt 300 ] || ! kill -0 "$1" 2>/dev/null; then
+			echo "FAIL the OIDC mock did not start"
+			cat "$E2E/oidc.log"
+			exit 1
+		fi
+		sleep 0.1
+	done
+}
+
 # stop_server: SIGTERM, and wait for it to go.
 stop_server() {
 	pid=$(cat "$E2E/ssoosshd.pid")
@@ -122,6 +138,7 @@ start)
 	mkdir -p "$E2E"
 	"$BIN/e2ehelper" setup -out "$E2E" -host server >/dev/null || exit 1
 	"$BIN/e2ehelper" oidc -listen 127.0.0.1:9000 -redirect-uri https://server:8443/auth/callback 2>"$E2E/oidc.log" &
+	wait_oidc $!
 	write_config 2s
 	start_server
 	"$BIN/e2ehelper" seed-key -db "$DB" -key-file "$E2E/nss.key" >"$E2E/key-id" || exit 1
