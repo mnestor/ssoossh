@@ -32,23 +32,25 @@ Signed in, the app has one navigation surface: the rail down the left edge.
 It holds the brand, every destination, and -- at its bottom edge -- your
 identity, which opens into the account controls.
 
-![The dashboard with the navigation rail expanded: Dashboard, History, Service codes and Console login above an Admin group of eight entries, the signed-in identity at the bottom, and a Recent certificates list filling the rest of the page](../../../assets/screens/dashboard.png)
+![The dashboard with the navigation rail expanded: Dashboard, History, Service codes, Console login and NSS keys above an Admin group of ten entries, the signed-in identity at the bottom, and a Recent certificates list filling the rest of the page](../../../assets/screens/dashboard.png)
 
-<p class="screen-caption">The dashboard, with the rail expanded and the Admin group open. Someone without an admin role sees the rail without that group.</p>
+<p class="screen-caption">The dashboard, with the rail expanded and the Admin group open. Someone with none of the admin, SOC, auditor or fleet key roles sees the rail without that group.</p>
 
 The rail has a few behaviours worth knowing:
 
 - **It collapses.** The control at the head of the column, beside the
   wordmark, folds the rail down to an icon strip. Collapsed, the mark itself
   is the button that brings it back. The choice is remembered in the browser.
-- **Admin is a group inside the same rail**, shown only to auditors, SOC
-  members and admins. It can be folded shut, and that is remembered too --
-  except that landing on any admin page opens it, because arriving in the
-  admin area with its section list hidden is never what you meant. SOC
-  members and auditors see only the sections their role can use: the
-  Directory, Claims echo and Diagnostics are admin-only, so the group leaves
-  them out, and opening one by its address shows a "You do not have access
-  to this page" card.
+- **Admin is a group inside the same rail**, shown to auditors, SOC members
+  and admins. A fleet key admin (the role named by `admin.nss_key_group`)
+  sees the group with only **NSS keys (all)** in it. It can be folded shut,
+  and that is remembered too -- except that landing on any admin page opens
+  it, because arriving in the admin area with its section list hidden is
+  never what you meant. SOC members and auditors see only the sections their
+  role can use: Config, Directory, Claims echo and Diagnostics are admin-only,
+  so the group leaves them out, and opening one by its address shows a "You
+  do not have access to this page" card. The NSS entries appear only where
+  the server serves NSS.
 - **Your identity is a menu.** The row at the bottom opens a drop-up holding
   the account page, preferences, the theme switch, and sign-out.
   These are deliberately not in the destination list: they act on the
@@ -67,10 +69,11 @@ The rail has a few behaviours worth knowing:
 
 <p class="screen-caption">Left: the rail collapsed. Right: the drop-up behind the identity row, where the account page, preferences, the theme and sign-out live.</p>
 
-Three screens have no rail at all: sign-in, a console code link (`/c/<code>`),
-and the page shown when an approval link cannot proceed. They are reached
-before or outside a session, and a column of destinations beside them would
-only invite you to wander off. The approval page itself is inside the app:
+Four screens have no rail at all: sign-in, a console code link (`/c/<code>`),
+the page shown when an approval link cannot proceed, and the first-setup claims
+echo at `/identity/echo`, which `ssoosshd identity echo` opens. They are
+reached before or outside a session, and a column of destinations beside them
+would only invite you to wander off. The approval page itself is inside the app:
 reaching it means signing in, so it keeps the rail.
 
 ## Where everything lives
@@ -81,16 +84,19 @@ reaching it means signing in, so it keeps the rail.
 | **History** | `/logs/me` | Your full certificate history, searchable and filterable by type, status and outcome | everyone |
 | **Service codes** | `/service-codes` | The service accounts you hold, then the codes approved for each | everyone |
 | **Console login** | `/console` | Where you type the code a console showed you | everyone |
-| **Account** | `/account` | Your identity, the principals you can mint, your service accounts, and your groups | everyone, from the identity drop-up |
-| **Preferences** | `/preferences` | Which notification emails you receive, and how much detail the approval and detail pages show | everyone, from the identity drop-up |
+| **NSS keys** | `/nss-keys` | The fleet keys your groups manage: create, rotate, revoke, usage | where NSS is on, to fleet key admins and to anyone a key's group names |
+| **Account** | `/account` | Your identity, the principals you can approve with, your service accounts, and your groups | everyone, from the identity drop-up |
+| **Preferences** | `/preferences` | Which notification emails you receive, and the detail level the approval and detail pages open at | everyone, from the identity drop-up |
 | **Users** | `/admin/users` | The user directory, with disable and re-enable | auditor to view; SOC and up to disable or re-enable |
 | **Certificates** | `/admin/certificates` | Certificate history across every user | auditor and up |
-| **Service codes** | `/admin/service-codes` | Every approved enrollment code, searchable by id, account, key ID, request id or approver | auditor and up |
+| **Service codes** | `/admin/service-codes` | Every approved enrollment code, searchable by id, account, key ID, request id or approver | auditor to view; SOC and up to expire a code |
 | **Config** | `/admin/config` | The effective server configuration, secrets redacted | admin |
-| **Directory** | `/admin/directory` | The LDAP sync's last pass, a sync (a dry run by default; a live pass asks for confirmation), and a read-only probe | admin |
-| **Claims echo** | `/admin/identity/echo` | Your own decoded ID token, annotated by the field that consumes each claim | admin |
+| **Directory** | `/admin/directory` | The LDAP sync's last pass, a sync (a dry run by default; a live pass asks for confirmation), a read-only probe, and, where NSS is on, the pending uid and gid changes and collisions | admin |
+| **NSS directory** | `/admin/nss` (opens the stored accounts) | Stored accounts and groups, and what hosts are served for each | auditor and up, where NSS is on |
+| **NSS keys (all)** | `/admin/nss/keys` | Every fleet key, whoever manages it | auditor and up, and fleet key admins; where NSS is on |
+| **Claims echo** | `/admin/identity/echo` | The claims your identity provider sends at a fresh sign-in, annotated against the configuration; your session is not changed | admin |
 | **Audit log** | `/admin/audit` | Recent administrative activity, filterable by action and source address | auditor and up |
-| **Diagnostics** | `/admin/diagnostics` | Read-only checks of the deployment's public URL, proxy trust and edge headers | admin |
+| **Diagnostics** | `/admin/diagnostics` | Checks of the public URL, proxy trust and client IP, security headers, CORS and edge headers, and the OIDC UserInfo endpoint's health. A run makes the server dial its own public URL | admin |
 
 What each of these shows, and what the roles mean, is on
 [Approving in the browser](/ssoossh/guides/approving/),
@@ -117,8 +123,10 @@ Advanced** switch in their heading. Advanced is the whole page. Simplified
 keeps what you need to decide or to understand the result and
 leaves out what an expert compares: ids, key ids, serials and fingerprints,
 public keys, process ids, the reporting client, timestamps other than the
-validity window, approver groups, lifetime-policy detail, and the redemption
-history. Facts that remain are set a size larger, and the page closes with a
+validity window, approver groups, lifetime-policy detail, and, on a holder's service code page,
+the holders list. That page keeps the latest five redemptions rather than the
+full log.
+Facts that remain are set a size larger, and the page closes with a
 line naming what was left out and a button back to Advanced.
 
 Simplified never hides a warning or anything the server cut. Extensions and

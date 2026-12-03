@@ -37,6 +37,7 @@ CA's public half and decides for itself what a certificate signed by it may do.
 | I want | Configure |
 | --- | --- |
 | SSH logins by certificate, alongside `authorized_keys` or in place of it | `TrustedUserCAKeys` in `sshd_config` -- [sshd trust](/ssoossh/hosts/sshd-trust/) |
+| To check that this host's `sshd` will accept ssoossh certificates | `sudo ssoossh host check` (read-only, non-zero exit on failure) -- [checking the host](/ssoossh/hosts/sshd-trust/#checking-the-host) |
 | To decide which certificate principals may log in as which local account over SSH | `AuthorizedPrincipalsFile` or `AuthorizedPrincipalsCommand` -- [sshd trust](/ssoossh/hosts/sshd-trust/) |
 | `sudo` approved in a browser instead of a typed password | `pam_ssoossh` in `/etc/pam.d/sudo` -- [sudo and su](/ssoossh/hosts/pam/sudo/) |
 | The same for `su` | `pam_ssoossh` in `/etc/pam.d/su` -- [sudo and su](/ssoossh/hosts/pam/sudo/) |
@@ -60,8 +61,8 @@ flowchart LR
       /etc/ssh/ca.pub, which sshd reads through TrustedUserCAKeys, and
       /etc/ssoossh/ca.pub, which pam_ssoossh reads through trusted-ca-file. A
       third file, /etc/ssoossh/principals.yaml, is the principals map
-      pam_ssoossh consults. pam_ssoossh — loaded into sudo, su, sshd and login
-      — reaches the server over HTTPS to request and await approval.
+      pam_ssoossh consults. pam_ssoossh, loaded into sudo, su, sshd and login,
+      reaches the server over HTTPS to request and await approval.
     }
     Server["ssoosshd (holds the CA private key)"]
     CA["ssoossh CA public key"]

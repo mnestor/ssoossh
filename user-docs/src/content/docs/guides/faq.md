@@ -159,8 +159,8 @@ back to the code they were redeemed from. See
 ## Why did I get an email about a certificate?
 
 Because you turned that kind on. The three "was this you?" notifications --
-user, PAM, and console certificate issued -- are off by default; the four about
-service enrollments are on. Choose at `/preferences` in the web UI:
+user, PAM, and console certificate issued -- are off by default; the service code
+notifications are on. Choose at `/preferences` in the web UI:
 [Email notifications](/ssoossh/guides/approving/#email-notifications).
 
 ## Can my administrator lock my client settings?

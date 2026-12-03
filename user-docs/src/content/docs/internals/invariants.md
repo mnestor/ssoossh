@@ -32,7 +32,12 @@ allows. See
 
 **Every issuance is approved by a human in the browser**, then signed. There
 is no path that turns a request into a certificate without passing through the
-sign queue.
+sign queue. The one exception to a per-issuance approval is the service path: a
+service enrollment is approved once, in the browser, and each later
+`service retrieve` is unattended. It still goes through the sign queue.
+
+**The signer has no database access.** `server/signer/zerodb_test.go` fails if
+`gorm.io/gorm` or `server/service` enters the signer's dependency graph.
 
 **`no-touch-required` is granted only for service certificates**, and only for
 an enrolled hardware-backed `sk-` key. Never for client-generated keys.
@@ -40,19 +45,30 @@ an enrolled hardware-backed `sk-` key. Never for client-generated keys.
 
 **There is no host certificate type**, and no secure host-verification
 mechanism to justify one. `ssoossh host` is local principal-mapping tooling
-for `AuthorizedPrincipalsCommand` and has no server side. Do not add a host
-type without solving host verification first.
+for `AuthorizedPrincipalsCommand` and has no server side. `ssoossh host check`
+is a read-only report on the local sshd (`sshd -T`), and its findings never
+depend on reaching the server. Do not add a host type without solving host
+verification first.
 
 ## Keys
 
 **Private keys never leave the machine that generated them.** The server never
 generates or stores a private key; it records public key material and issuance
-metadata only. The client manages its own keypair.
+metadata only. The client keeps its private keys in ssh-agent or in local files
+only.
+
+**Issued certificates are never stored on the server.** Delivery to the waiting
+client is the only copy.
 
 **The CA key is reached through a `CAKeySource` interface**, never hardcoded
 to one backend. Four sources sit behind that seam (an inline PEM, a key file,
 an `ssh-agent` and a PKCS#11 token), which is also what lets the signer run as a separate,
 minimally-privileged process.
+
+**No fleet key secret appears in a log line, audit record or API response,** except
+the one-time display when a key is created or rotated. Middleware moves the
+`X-Ssoossh-Key-Secret` header off each request into the request context
+(`server/middleware/nss.go`).
 
 ## Identity
 
@@ -108,18 +124,38 @@ ever written to an audit record.
 
 **Client-supplied addresses never feed policy.**
 `RequestedOptions.SourceAddresses` is unverified. The address policy consults
-is the one the server observed.
+is the one the server observed. On the service path the approver
+chooses the certificate pin from the addresses the request carried, bounded by
+`cert_options.service.source_address`; that choice is a human's, not the
+client's. The retrieval lock is checked against the address the server observes.
+
+## NSS
+
+**NSS answers which POSIX identity a name has, never whether anyone may log in.**
+Login authorization stays with certificates. The login shell comes from the
+directory and host policy only, and no user picks their own.
+
+**Local accounts and groups always win.** A directory group is matched to a local
+group by gid, never by name, and out-of-range ids and name collisions are
+refused rather than served.
 
 ## Client
 
 **The client never opens a listening port.** No loopback redirect, no local
 callback server. The browser approval flow works without one.
 
+**Admin locks are not weakened by the client.** Only the machine-wide config can
+name an `enforce` file, and a missing or malformed one is a hard error. A locked
+setting beats CLI flags. `forbidden_certificate_extensions` is read only from the `enforce` file or
+platform policy, and is subtracted after flags, so nothing can add it back
+(`client/config/unknownkeys.go`).
+
 ## Package boundaries
 
-**`client/` may not import `server/`.**
+**`client/` and `server/` never import each other.**
 Anything shared travels through `internal/` -- `internal/api` for the HTTP
-client, `internal/apitypes` for the wire contract. This is why
+client, `internal/apitypes` for the wire contract. `nssd/` (ssoossh-nss) imports
+only `internal/` and its own packages, never `server/` or `client/`. This is why
 `apitypes.CertificateRequestStatus` duplicates `model.CertificateRequestStatus`
 rather than importing it; `server/model` remains the source of truth for the
 database, and [Wire types](/ssoossh/internals/wire-types/) covers how the two

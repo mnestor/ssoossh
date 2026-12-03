@@ -30,7 +30,7 @@ Every attempt logs one unconditional line at `LOG_INFO`, before anything else
 happens:
 
 ```text
-pam_ssoossh: 1.0.0 | crypto: OpenSSL 1.1.1k | fips: off | http: libcurl/7.61.1 OpenSSL/1.1.1k
+pam_ssoossh: 1.0.0 | ssoosshd: v1.0.0 | crypto: OpenSSL 1.1.1k | fips: off | http: libcurl/7.61.1 OpenSSL/1.1.1k
 ```
 
 If that line is missing, the module never ran. The stanza is not being reached
@@ -54,14 +54,15 @@ just that one did. Take it off again afterwards.
 | `PAM_SUCCESS` | All four checks passed | -- |
 | `PAM_USER_UNKNOWN` | `pam_get_user` failed, or `server` is not configured | The `server=` argument. Nothing was sent |
 | `PAM_NO_MODULE_DATA` | The argument vector could not be read, an argument is malformed or too long, or the trusted CA file is missing or holds no usable key | The `pam.d` line, and `trusted-ca-file`. Nothing was sent |
-| `PAM_AUTH_ERR` | The request resolved and the answer was no: denied, expired, the server could not issue, the certificate did not parse, or a check failed. Also a timeout | The per-check debug lines; the server's audit log |
+| `PAM_AUTH_ERR` | The request resolved and the answer was no: denied, expired, failed (the server could not issue), an outcome the module does not recognise, the certificate did not parse, or a check failed. Also a timeout | The per-check debug lines; the server's audit log |
 | `PAM_IGNORE` | Ctrl-C at the approval prompt, or `ssh-only` is set and the session did not arrive over SSH | Nothing. The module contributed nothing and the stack continued |
-| `PAM_AUTHINFO_UNAVAIL` | `ssoosshd` could not be reached, or answered with something that was not an answer | Network, DNS, TLS -- see below |
+| `PAM_AUTHINFO_UNAVAIL` | `ssoosshd` could not be reached, answered with an HTTP error, returned an error response, or answered with something that was not an answer | Network, DNS, TLS -- see below, and the server's log for an error |
 | `PAM_ABORT` | The keypair or the HTTP client could not be constructed | The host. Out of entropy, out of memory, or a broken libcrypto |
 
-The distinction that matters most: **`PAM_AUTH_ERR` means the server answered
-and said no; `PAM_AUTHINFO_UNAVAIL` means there was no answer.** Only the
-second one is an outage.
+The distinction that matters most: **`PAM_AUTH_ERR` means the server reached a
+decision (denied, expired, the server could not issue, or a certificate failed a check); `PAM_AUTHINFO_UNAVAIL`
+means the module got no usable answer, including a server-side error.** Only
+the second one is an outage.
 
 ## The server is unreachable
 
@@ -131,10 +132,10 @@ starts failing logins.
 | Symptom | Likely cause |
 | --- | --- |
 | Fails sometimes, succeeds sometimes, same user and host | Clock skew, above |
-| Fails only for some users | The principals map. An account with no entry is denied once a map loads, even when a certificate principal equals its name |
+| Fails only for some users | The principals map. Only the approver's name matching the account, or an entry listing the approver under the account, passes |
 | Fails only for some hosts | Different `trusted-ca-file` contents, or a CA of a type that host's crypto cannot verify -- check for a skip warning naming the algorithm |
 | Fails after a CA rotation | The new CA was not appended everywhere. The file is read on every attempt, so this is a content problem, not a restart problem |
-| Fails after a config change, logging a warning on every attempt | A configured `principals-map` that cannot be loaded. It falls back to exact-name matching, which is stricter |
+| Fails after a config change, logging a warning on every attempt | A configured `principals-map` that cannot be loaded. The mapped principals stop passing; the account name still does |
 | Started failing under load | [`http.cert_request_rate_limit.pam`](/ssoossh/reference/config/http/cert_request_rate_limit/#pam) is per second per source address, so many hosts behind one NAT share a budget |
 | Approval never arrives at the terminal | The streaming connection. The module holds one open and reconnects if it drops; a proxy or firewall that buffers or kills idle connections breaks the delivery half while the request itself succeeds |
 
@@ -146,8 +147,9 @@ it. Turn on `debug` and read which check failed.
 Check 3 is nearly always the principals map. The certificate names the
 **approver's** identity, never the local account that was asked for, so:
 
-- a map that loads is authoritative, and an account with no entry is denied;
-- with no map at all, the certificate must carry the exact local account name;
+- the exact local account name always passes, with or without a map;
+- a map that loads adds the principals listed under the account, so a
+  principal that is neither the account name nor listed there is refused;
 - for `su`, the entry that matters is the **target** account's.
 
 See [the principals map](/ssoossh/hosts/pam/principals-map/).

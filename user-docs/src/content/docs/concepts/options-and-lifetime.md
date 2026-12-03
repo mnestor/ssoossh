@@ -43,7 +43,13 @@ flowchart TD
 2. The server checks each against the type's configuration.
 3. Anything the config does not permit is **trimmed, not rejected**, and
    recorded as removed. A request asking for too much still succeeds; it just
-   gets less.
+   gets less. The exception is `force-command` and the `source-address`
+   restriction: there is no configured ceiling to bound them against, so the
+   server drops them from the grant outright. A source-address restriction
+   reaches a certificate only on the service path: the pin the approver chooses,
+   bounded by
+   [`cert_options.service.source_address`](/ssoossh/reference/config/cert_options/service/#source_address),
+   or a lifetime source rule with `pin_source_address` (see below).
 4. The approval page shows the candidate set together with the trimmed options,
    struck through, so the difference between "asked for" and "will be issued"
    is visible before anyone clicks.

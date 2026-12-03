@@ -237,6 +237,10 @@ the client:
 - **How long each issued certificate is valid**, via
   [`cert_options.service.valid_duration`](/ssoossh/reference/config/cert_options/service/#valid_duration),
   measured from each redemption.
+- **Where the code may be used from**, when the deployment enables the
+  source-address pin or the retrieval lock. The approver picks the addresses
+  in one table; see
+  [Source addresses on a service enrollment](/ssoossh/guides/approving/#source-addresses-on-a-service-enrollment).
 
 The key ID and principals render from the *approver's* login, because the
 approving identity is long gone by the time a scheduled job redeems the code.
@@ -249,9 +253,9 @@ fingerprint of the keypair the code is bound to), the code itself as one
 options, everyone who holds the account, the notification address, and a
 redemption history naming each fetch's address and serial. Never the code.
 
-![A service code's page in the Advanced view: What it hands out (principal, certificate life, key ID, bound key), The code itself (valid period, approved by, certificate options), Who has access (one holder), a Notifications address field, and a Redemption history with three entries, each with its address and serial](../../../assets/screens/service-code.png)
+![A live service code's page in the Advanced view, with an Expire this code button in the header: What it hands out (principal, certificate life, key ID, bound key), The code itself (valid period, the network it can be redeemed from, approved by, certificate options pinning two addresses), Who has access (one holder), a Notifications address field, and a Redemption history whose newest entry is a refused attempt from outside the allowed network, above four fetches each with its address and serial](../../../assets/screens/service-code.png)
 
-<p class="screen-caption">A holder's view of an expired code. A live one carries an <strong>Expire this code</strong> control below the notification address; it asks for a reason, and the reason is recorded.</p>
+<p class="screen-caption">A holder's view of a live code locked to one network. The newest redemption came from outside it: refused, logged, and the holders told. <strong>Expire this code</strong> asks for a reason, and the reason is recorded.</p>
 
 Any holder can end a code early from that page with **Expire this code**. A
 reason is required -- the control will not submit without one -- and it lands
@@ -271,7 +275,7 @@ certificate request id, and the approver's username or email, and it is a
 substring match, so the shortened id the code's page shows is enough. That
 id is a button: clicking it copies the whole value.
 
-![Admin, Service codes: a search box accepting an enrollment ID, account, key ID, request ID or approver, and a row per code summarising the account, who approved it and when, the certificate lifetime and its redemption count](../../../assets/screens/admin-service-codes.png)
+![Admin, Service codes: a search box accepting an enrollment ID, account, key ID, request ID or approver, and a row per code summarising the account, who approved it and when, the certificate lifetime, its redemption count and an Active or Expired badge](../../../assets/screens/admin-service-codes.png)
 
 <p class="screen-caption">The admin view of every approved code across all accounts. The search is a substring match on any of the identifiers an operator is likely to be holding.</p>
 
@@ -307,7 +311,7 @@ widening.
 
 ## Notifications
 
-If the deployment has email enabled, four notifications concern an enrollment.
+If the deployment has email enabled, five notifications concern an enrollment.
 All of them go to every holder of the service account, resolved at delivery,
 unless a notification address was set on the enrollment -- in which case that
 address is the sole recipient. With `allow_user_accounts` on, the holder of an
@@ -316,10 +320,11 @@ personal account notifies them.
 
 | Notification | When | Default |
 | --- | --- | --- |
-| Service enrollment created | You approve a request and a code is minted | on |
-| Service enrollment redeemed | Every redemption, including ones where signing failed | on |
-| Service enrollment expiring | Weekly inside the reminder window, then daily over the final week | on |
-| Expired enrollment code used | An expired code is presented for redemption | on |
+| Service code created | You approve a request and a code is minted | on |
+| Service code redeemed | Every redemption, including ones where signing failed | on |
+| Service code expiring | Weekly inside the reminder window, then daily over the final week | on |
+| Expired service code used | An expired code is presented for redemption. Rate-limited, not sent for every attempt | on |
+| Service code used from a blocked address | A code is presented from outside the networks its approver locked it to. The attempt is refused. Rate-limited by `notify_cooldown` (1 hour by default); `notify_on_refused` turns it off | on |
 
 The "created" message carries everything the `enroll` command printed except
 the code: the account, the key fingerprint, the expiry, the `ssh_config`
