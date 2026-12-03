@@ -283,8 +283,10 @@
 					<a
 						href={resolve('dashboard')}
 						class="inline-flex min-h-target items-center text-dense font-medium text-accent hover:underline"
-						data-testid="load-failure-dashboard">Go to your dashboard</a
+						data-testid="load-failure-dashboard"
 					>
+						Go to your dashboard
+					</a>
 				{/if}
 			</div>
 		</div>

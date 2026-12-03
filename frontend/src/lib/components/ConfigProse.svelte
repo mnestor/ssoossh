@@ -13,5 +13,6 @@
 	const segments = $derived(splitConfigKeys(text));
 </script>
 
-{#each segments as segment, index (index)}{#if segment.key}<code>{segment.text}</code
-		>{:else}{segment.text}{/if}{/each}
+{#each segments as segment, index (index)}{#if segment.key}<code>
+			{segment.text}
+		</code>{:else}{segment.text}{/if}{/each}

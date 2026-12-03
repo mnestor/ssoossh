@@ -13,7 +13,7 @@ ssoossh-service-retrieve - Retrieve a service certificate using a previously iss
 Redeems an enrollment code from \fBservice enroll\fR, writing the certificate to <key>-cert.pub and checking local disk to avoid unnecessary server calls.
 
 .PP
-The certificate is skipped (exit 0) if one at <key>-cert.pub is valid beyond --grace (default 1 minute) unless --force is passed. If retrieval fails but a still-valid certificate exists, a warning is printed and exit 0 is returned (so \fBMatch exec\fR does not block SSH when the server is temporarily unreachable). Only when there is no readable, valid certificate does an error return a non-zero exit.
+The certificate is skipped (exit 0) if one at <key>-cert.pub is valid beyond --grace (default 1 minute) unless --force is passed, with a notice on stderr saying when it expires; --quiet drops that notice, for cron, which mails whatever a job writes. If retrieval fails but a still-valid certificate exists, a warning is printed and exit 0 is returned (so \fBMatch exec\fR does not block SSH when the server is temporarily unreachable). Only when there is no readable, valid certificate does an error return a non-zero exit.
 
 .PP
 The key files follow OpenSSH naming: the private key is <name>, the public key is <name>\&.pub, and the certificate is <name>-cert.pub.
@@ -39,6 +39,10 @@ The key files follow OpenSSH naming: the private key is <name>, the public key i
 \fB--key\fP=""
 	keypair path (relative or absolute; required)
 
+.PP
+\fB--quiet\fP[=false]
+	print nothing when the certificate on disk is still valid and is kept
+
 
 .SH OPTIONS INHERITED FROM PARENT COMMANDS
 \fB-c\fP, \fB--config\fP=""
@@ -57,6 +61,9 @@ The key files follow OpenSSH naming: the private key is <name>, the public key i
 .EX
   # From cron or a systemd timer: refresh only when the certificate is about to expire
   ssoossh service retrieve --code "$ENROLLMENT_CODE" --key /var/lib/deploy/.ssh/id_deploy
+
+  # From cron: say nothing when the certificate on disk is still good
+  ssoossh service retrieve --code "$ENROLLMENT_CODE" --key /var/lib/deploy/.ssh/id_deploy --quiet
 
   # Fetch a new certificate even if the one on disk is still valid
   ssoossh service retrieve --code "$ENROLLMENT_CODE" --key /var/lib/deploy/.ssh/id_deploy --force

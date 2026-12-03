@@ -603,14 +603,35 @@ certificate records, but no new approval can be delivered to a waiting client.
 Both the signer and the listeners have to reach NATS for the certificate
 pipeline to work at all.
 
-:::caution[A long outage needs a restart]
-The NATS client reconnects on its own with the library defaults: 60 attempts
-per broker, two to three seconds apart. An outage that outlasts that -- two to
-three minutes against a single broker, proportionally longer against a cluster
--- exhausts the attempts, and the client closes the connection for good rather
-than continuing to retry. Restart the `ssoosshd` processes after any broker
-outage longer than a few minutes, and treat `NATS transport initialized` in
-the log as the confirmation they came back.
+Every `ssoosshd` process keeps reconnecting for as long as the outage lasts,
+with no limit on attempts, and the pipeline resumes on its own once a broker
+is back. The log shows the outage start, each failed attempt, and the end:
+
+```text
+WRN NATS connection lost, reconnecting error="..."
+WRN NATS reconnect attempt failed error="..."
+INF NATS connection restored url=nats://nats.example.com:4222
+```
+
+A broker that rejects the client certificate is retried the same way, not
+given up on. The client reads `cert_file` and `key_file` again on every
+attempt, so renewing an expired certificate is enough to reconnect.
+
+Approvals made during the outage fail at once rather than wait. The
+publishing connection holds nothing back while it reconnects, so a sign job
+is never sent on reconnect for a client that stopped waiting long ago. The
+approver sees an error, the stranded-request sweep later fails the request,
+and the client asks again. A publish during a brief failover between
+cluster nodes fails the same way.
+
+:::note[A closed connection ends the process]
+nats.go closes a connection for good only in a few cases, the main one
+being the broker refusing the client's credentials twice in a row (its
+subject DN removed from `nats-server.conf`, for example). `ssoosshd` then
+exits with `NATS connection closed: ...` instead of staying up unable to
+sign or deliver. Run it under a supervisor that restarts it: systemd's
+`Restart=on-failure`, which the shipped unit sets, or Docker's
+`restart: unless-stopped`.
 :::
 
 **A signing job is lost** -- a signer crashes mid-processing, or the transport

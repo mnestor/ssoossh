@@ -109,9 +109,14 @@
 	</p>
 
 	{#if error}
-		<Alert variant="error" title="The checks could not run" onretry={run} testid="diagnostics-error"
-			>{error}</Alert
+		<Alert
+			variant="error"
+			title="The checks could not run"
+			onretry={run}
+			testid="diagnostics-error"
 		>
+			{error}
+		</Alert>
 	{/if}
 
 	<ListStatus message={summary} />

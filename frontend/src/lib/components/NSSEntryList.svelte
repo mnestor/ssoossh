@@ -240,16 +240,18 @@
 			variant="error"
 			title="Could not load the {words.plural}"
 			onretry={retry}
-			testid="nss-list-error">{loadError}</Alert
+			testid="nss-list-error"
 		>
+			{loadError}
+		</Alert>
 	{:else if !hasLoaded || (isLoading && rows.length === 0)}
 		<LoadingBlock shape="table" count={6} testid="nss-list-loading" />
 	{:else if rows.length === 0 && filtered}
 		<EmptyState icon="filter-off" title="No {words.noun} matches" testid="nss-list-empty">
 			{#snippet action()}
-				<Button variant="ghost" onclick={clearFilters} testid="nss-clear-filters"
-					>Clear filters</Button
-				>
+				<Button variant="ghost" onclick={clearFilters} testid="nss-clear-filters">
+					Clear filters
+				</Button>
 			{/snippet}
 			Nothing stored matches this search and state.
 			{#if searchQuery}
@@ -293,8 +295,10 @@
 								<a
 									href={rowHref(row)}
 									class="font-mono text-accent hover:underline"
-									data-testid="nss-list-link">{row.name}</a
+									data-testid="nss-list-link"
 								>
+									{row.name}
+								</a>
 								<!-- eslint-enable svelte/no-navigation-without-resolve -->
 							</td>
 							{#if 'uid' in row}

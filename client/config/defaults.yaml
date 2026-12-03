@@ -109,6 +109,12 @@ try_open_browser: false
 # a browser approval.
 request_timeout: 2m
 
+# The longest a TCP connect to the server may take, for every call and for
+# the wait for a browser approval. A host that is down costs this in front of
+# ssh instead of 30 seconds. With several addresses for the server's name it
+# is split across them, so a dead one is skipped quickly.
+dial_timeout: 5s
+
 # Reserved, and currently unused. It was intended to name a service account,
 # but that is chosen in the approval web UI instead — the client cannot
 # validate one, since enrollment requests are unauthenticated.

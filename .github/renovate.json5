@@ -1,0 +1,182 @@
+// Renovate watches the tool versions dependabot cannot see: the `ARG` pins
+// in the CI image Dockerfiles and the same versions repeated in workflows,
+// the Makefile and scripts. Run by .github/workflows/renovate.yaml.
+//
+// Only the regex custom manager is enabled, so Renovate never opens a pull
+// request for anything dependabot already covers (Go modules, npm, actions,
+// the distroless digests). The Go toolchain pin is not listed here either:
+// go-release.yaml watches it daily.
+//
+// To add a pin, add a customManagers entry: which files, a regex with a
+// `currentValue` group, and where its releases are published.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  enabledManagers: ["custom.regex"],
+
+  // The same cooldown as .github/dependabot.yml.
+  minimumReleaseAge: "7 days",
+
+  // One issue that lists every pin Renovate found. A pin missing from it is
+  // a regex below that no longer matches its file.
+  dependencyDashboard: {
+    enabled: true,
+    title: "Renovate: CI tool pins",
+  },
+
+  // An author no person commits with: Renovate tells its own commits from
+  // someone's edits on its branch by this address, and without one it falls
+  // back to an address that belongs to Mend's hosted bot. `.invalid` is a
+  // reserved domain, so the address can never be anybody's mailbox.
+  gitAuthor: "ssoossh-renovate <renovate@ssoossh.invalid>",
+
+  // Dependabot opens the security updates here, and the token has no access
+  // to the repository's vulnerability alerts.
+  vulnerabilityAlerts: { enabled: false },
+
+  labels: ["dependencies"],
+  semanticCommits: "enabled",
+  semanticCommitType: "chore",
+  semanticCommitScope: "ci",
+
+  packageRules: [
+    {
+      // One pull request for every tool bump, as dependabot groups do.
+      matchManagers: ["custom.regex"],
+      groupName: "CI tool pins",
+      groupSlug: "ci-tool-pins",
+    },
+  ],
+
+  customManagers: [
+    {
+      // The pin is 2.x.y, the release tag v2.x.y.
+      customType: "regex",
+      managerFilePatterns: ["/^\\.github/docker/Dockerfile\\.[a-z]+$/"],
+      matchStrings: ["ARG GOLANGCI_LINT_VERSION=(?<currentValue>[0-9.]+)"],
+      depNameTemplate: "golangci-lint",
+      packageNameTemplate: "golangci/golangci-lint",
+      datasourceTemplate: "github-releases",
+      extractVersionTemplate: "^v(?<version>.+)$",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^\\.github/docker/Dockerfile\\.[a-z]+$/"],
+      matchStrings: ["ARG GOVULNCHECK_VERSION=(?<currentValue>v[0-9.]+)"],
+      depNameTemplate: "govulncheck",
+      packageNameTemplate: "golang.org/x/vuln",
+      datasourceTemplate: "go",
+    },
+    {
+      // The Makefile's npx fallback must stay in step with the image's pin.
+      customType: "regex",
+      managerFilePatterns: [
+        "/^\\.github/docker/Dockerfile\\.[a-z]+$/",
+        "/^Makefile$/",
+      ],
+      matchStrings: [
+        "ARG REDOCLY_VERSION=(?<currentValue>[0-9.]+)",
+        "@redocly/cli@(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)",
+      ],
+      depNameTemplate: "@redocly/cli",
+      datasourceTemplate: "npm",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: [
+        "/^\\.github/docker/Dockerfile\\.[a-z]+$/",
+        "/^\\.github/workflows/lint\\.yaml$/",
+        "/^Makefile$/",
+      ],
+      matchStrings: [
+        "ARG ACTIONLINT_VERSION=(?<currentValue>v[0-9.]+)",
+        "actionlint/cmd/actionlint@(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)",
+      ],
+      depNameTemplate: "actionlint",
+      packageNameTemplate: "rhysd/actionlint",
+      datasourceTemplate: "github-releases",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: [
+        "/^\\.github/docker/Dockerfile\\.[a-z]+$/",
+        "/^\\.github/workflows/e2e\\.yaml$/",
+      ],
+      matchStrings: [
+        "ARG GOTESTSUM_VERSION=(?<currentValue>v[0-9.]+)",
+        "gotest\\.tools/gotestsum@(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)",
+      ],
+      depNameTemplate: "gotestsum",
+      packageNameTemplate: "gotestyourself/gotestsum",
+      datasourceTemplate: "github-releases",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^\\.github/docker/Dockerfile\\.runner$/"],
+      matchStrings: ["ARG RCLONE_VERSION=(?<currentValue>[0-9.]+)"],
+      depNameTemplate: "rclone",
+      packageNameTemplate: "rclone/rclone",
+      datasourceTemplate: "github-releases",
+      extractVersionTemplate: "^v(?<version>.+)$",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^\\.github/docker/Dockerfile\\.runner$/"],
+      matchStrings: ["ARG QUILL_VERSION=(?<currentValue>[0-9.]+)"],
+      depNameTemplate: "quill",
+      packageNameTemplate: "anchore/quill",
+      datasourceTemplate: "github-releases",
+      extractVersionTemplate: "^v(?<version>.+)$",
+    },
+    {
+      // apple-platform-rs releases several tools from one repository; only
+      // the `apple-codesign/<version>` tags are rcodesign.
+      customType: "regex",
+      managerFilePatterns: ["/^\\.github/docker/Dockerfile\\.runner$/"],
+      matchStrings: ["ARG RCODESIGN_VERSION=(?<currentValue>[0-9.]+)"],
+      depNameTemplate: "rcodesign",
+      packageNameTemplate: "indygreg/apple-platform-rs",
+      datasourceTemplate: "github-releases",
+      extractVersionTemplate: "^apple-codesign/(?<version>.+)$",
+    },
+    {
+      // build.yaml repeats the image's zig pin for the release cross-builds.
+      customType: "regex",
+      managerFilePatterns: [
+        "/^\\.github/docker/Dockerfile\\.runner$/",
+        "/^\\.github/workflows/build\\.yaml$/",
+      ],
+      matchStrings: [
+        "ARG ZIG_VERSION=(?<currentValue>[0-9.]+)",
+        "ZIG_VERSION: \"(?<currentValue>[0-9.]+)\"",
+      ],
+      depNameTemplate: "zig",
+      datasourceTemplate: "custom.zig",
+      versioningTemplate: "semver",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: [
+        "/^\\.github/workflows/security\\.yaml$/",
+        "/^scripts/semgrep\\.sh$/",
+        "/^user-docs/src/content/docs/project/dependency-scanning\\.md$/",
+      ],
+      matchStrings: ["semgrep/semgrep:(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)"],
+      depNameTemplate: "semgrep/semgrep",
+      datasourceTemplate: "docker",
+      versioningTemplate: "semver",
+    },
+  ],
+
+  customDatasources: {
+    // Zig's GitHub mirror stopped receiving tags at 0.15.2, so its releases
+    // are read from the index its own download page is built from. `master`
+    // is the nightly build and is left out; each release's date is passed on
+    // so minimumReleaseAge applies to zig as well.
+    zig: {
+      defaultRegistryUrlTemplate: "https://ziglang.org/download/index.json",
+      transformTemplates: [
+        "{\"releases\": [$each($sift($, function($v, $k) { $k != \"master\" }), function($v, $k) { {\"version\": $k, \"releaseTimestamp\": $v.date} })]}",
+      ],
+    },
+  },
+}

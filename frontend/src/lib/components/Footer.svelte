@@ -69,10 +69,11 @@
 					rel="noopener noreferrer"
 					class="inline-flex min-h-target items-center gap-0.5 underline underline-offset-2 hover:text-ink"
 					title={commit ? `commit ${commit}` : undefined}
-					>{label}<Icon name="arrow-up-right" size="xs" /><span class="sr-only"
-						>(opens in a new tab)</span
-					></a
 				>
+					{label}<Icon name="arrow-up-right" size="xs" /><span class="sr-only">
+						(opens in a new tab)
+					</span>
+				</a>
 			{:else if label}
 				<span title={commit ? `commit ${commit}` : undefined}>{label}</span>
 			{/if}
@@ -110,18 +111,20 @@
 				<a
 					href={`mailto:${supportEmail}`}
 					class="inline-flex min-h-target items-center underline underline-offset-2 hover:text-ink"
-					>{supportLabel}</a
 				>
+					{supportLabel}
+				</a>
 			{:else if version}
 				<a
 					href={`${version.github_url}/issues`}
 					target="_blank"
 					rel="noopener noreferrer"
 					class="inline-flex min-h-target items-center gap-0.5 underline underline-offset-2 hover:text-ink"
-					>Report an issue<Icon name="arrow-up-right" size="xs" /><span class="sr-only"
-						>(opens in a new tab)</span
-					></a
 				>
+					Report an issue<Icon name="arrow-up-right" size="xs" /><span class="sr-only">
+						(opens in a new tab)
+					</span>
+				</a>
 			{/if}
 		</nav>
 	</div>

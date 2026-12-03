@@ -9,10 +9,12 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -72,6 +74,12 @@ type Server struct {
 	// a reload swaps. nil when no certificate is configured, which is also
 	// how Run decides whether to start the reload watcher at all.
 	certSource *tlsutils.CertSource
+
+	// reloadSignals receives SIGHUP for the reload watcher. startAppServer
+	// registers it before the server serves or tells systemd it is ready,
+	// so a reload can never arrive with no handler installed (SIGHUP's
+	// default action ends the process). nil when certSource is nil.
+	reloadSignals chan os.Signal
 }
 
 // initRouter builds the Gin engine and middleware chain using a.config and
@@ -427,6 +435,42 @@ func parseSameSite(name string) (http.SameSite, error) {
 	}
 }
 
+// certRequestRateLimit builds the per-endpoint rate limit middleware for
+// certificate request creation. Each endpoint gets its own rate limiter
+// (per-IP, independent of each other), applied in addition to the global
+// rate limit. It returns nil when rate limiting is disabled for dev
+// (production=false), which the controller reads as "no limit".
+func (a *app) certRequestRateLimit() *controller.CertRequestRateLimitMiddleware {
+	if !a.config.Production && a.config.HTTP.RateLimitDisableForDev {
+		return nil
+	}
+	limiter := middleware.NewEndpointRateLimiter()
+	certRequestRateLimit := &controller.CertRequestRateLimitMiddleware{}
+	if a.config.HTTP.CertRequestRateLimit.User > 0 {
+		certRequestRateLimit.User = limiter.PerIP(rate.Limit(a.config.HTTP.CertRequestRateLimit.User), 1)
+	}
+	if a.config.HTTP.CertRequestRateLimit.ServiceEnroll > 0 {
+		certRequestRateLimit.ServiceEnroll = limiter.PerIP(rate.Limit(a.config.HTTP.CertRequestRateLimit.ServiceEnroll), 1)
+	}
+	if a.config.HTTP.CertRequestRateLimit.PAM > 0 {
+		certRequestRateLimit.PAM = limiter.PerIP(rate.Limit(a.config.HTTP.CertRequestRateLimit.PAM), 1)
+	}
+	if a.config.HTTP.CertRequestRateLimit.Console > 0 {
+		certRequestRateLimit.Console = limiter.PerIP(rate.Limit(a.config.HTTP.CertRequestRateLimit.Console), 1)
+	}
+	// Console code submission, keyed on the session and the source
+	// address together — see middleware.EndpointRateLimiter.PerKeys and
+	// config.ConsoleCodeRateLimitSettings.
+	if a.config.HTTP.ConsoleCodeRateLimit.Limit > 0 {
+		certRequestRateLimit.ResolveCode = limiter.PerKeys(
+			rate.Limit(a.config.HTTP.ConsoleCodeRateLimit.Limit),
+			a.config.HTTP.ConsoleCodeRateLimit.Burst,
+			consoleCodeRateLimitKeys,
+		)
+	}
+	return certRequestRateLimit
+}
+
 // registerRoutes registers the frontend static assets (if included) and
 // every controller's routes on r, using a.svc.
 func (a *app) registerRoutes(r *gin.Engine) error {
@@ -472,38 +516,7 @@ func (a *app) registerRoutes(r *gin.Engine) error {
 	// is on every page, the login page included.
 	controller.NewVersionController(apiGroup, a.config.Version)
 
-	// Build per-endpoint rate limit middleware for certificate request creation.
-	// Each endpoint gets its own rate limiter (per-IP, independent of each other).
-	// These apply in addition to the global rate limit.
-	var certRequestRateLimit *controller.CertRequestRateLimitMiddleware
-	if !a.config.Production && a.config.HTTP.RateLimitDisableForDev {
-		// Rate limiting disabled for dev when production=false
-	} else {
-		limiter := middleware.NewEndpointRateLimiter()
-		certRequestRateLimit = &controller.CertRequestRateLimitMiddleware{}
-		if a.config.HTTP.CertRequestRateLimit.User > 0 {
-			certRequestRateLimit.User = limiter.PerIP(rate.Limit(a.config.HTTP.CertRequestRateLimit.User), 1)
-		}
-		if a.config.HTTP.CertRequestRateLimit.ServiceEnroll > 0 {
-			certRequestRateLimit.ServiceEnroll = limiter.PerIP(rate.Limit(a.config.HTTP.CertRequestRateLimit.ServiceEnroll), 1)
-		}
-		if a.config.HTTP.CertRequestRateLimit.PAM > 0 {
-			certRequestRateLimit.PAM = limiter.PerIP(rate.Limit(a.config.HTTP.CertRequestRateLimit.PAM), 1)
-		}
-		if a.config.HTTP.CertRequestRateLimit.Console > 0 {
-			certRequestRateLimit.Console = limiter.PerIP(rate.Limit(a.config.HTTP.CertRequestRateLimit.Console), 1)
-		}
-		// Console code submission, keyed on the session and the source
-		// address together — see middleware.EndpointRateLimiter.PerKeys and
-		// config.ConsoleCodeRateLimitSettings.
-		if a.config.HTTP.ConsoleCodeRateLimit.Limit > 0 {
-			certRequestRateLimit.ResolveCode = limiter.PerKeys(
-				rate.Limit(a.config.HTTP.ConsoleCodeRateLimit.Limit),
-				a.config.HTTP.ConsoleCodeRateLimit.Burst,
-				consoleCodeRateLimitKeys,
-			)
-		}
-	}
+	certRequestRateLimit := a.certRequestRateLimit()
 	controller.NewCertRequestController(apiGroup, a.svc.certRequest, sessionAuth, csrf, certRequestRateLimit)
 
 	controller.NewUserController(apiGroup, a.config, sessionAuth, a.db, a.svc.detailLevels, csrf)
@@ -757,7 +770,7 @@ func (s *Server) Run(ctx context.Context) error {
 		defer stopWatch()
 
 		s.wg.Add(1)
-		go s.watchCertificate(watchCtx)
+		go s.watchCertificate(watchCtx, s.reloadSignals)
 	}
 
 	s.wg.Add(1)
@@ -813,6 +826,16 @@ func (s *Server) startAppServer(ctx context.Context) error {
 			return err
 		}
 		s.appListener = listener
+	}
+
+	// Claim SIGHUP before serving and before READY=1 below. Registering it
+	// later, on the watcher's own goroutine, left a window in which systemd
+	// already considered the service ready and a reload (systemctl reload,
+	// a certbot deploy hook) killed the process instead. Nothing after this
+	// point can fail, so the registration never outlives a failed start.
+	if s.certSource != nil {
+		s.reloadSignals = make(chan os.Signal, 1)
+		signal.Notify(s.reloadSignals, syscall.SIGHUP)
 	}
 
 	// Start the HTTP(S) server in a background goroutine

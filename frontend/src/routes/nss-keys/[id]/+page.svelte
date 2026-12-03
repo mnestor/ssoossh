@@ -584,14 +584,14 @@
 			</span>
 		{/if}
 		{#if editError}
-			<span role="alert" class="text-xs text-danger" data-testid="nss-key-edit-error"
-				>Not saved: {editError}</span
-			>
+			<span role="alert" class="text-xs text-danger" data-testid="nss-key-edit-error">
+				Not saved: {editError}
+			</span>
 		{/if}
 		<div class="flex gap-2">
-			<Button type="submit" busy={saving} testid="nss-key-save-{field}"
-				>{saving ? 'Saving…' : 'Save'}</Button
-			>
+			<Button type="submit" busy={saving} testid="nss-key-save-{field}">
+				{saving ? 'Saving…' : 'Save'}
+			</Button>
 			<Button variant="ghost" disabled={saving} onclick={cancelEdit}>Cancel</Button>
 		</div>
 	</form>
@@ -613,8 +613,10 @@
 						revokeError = null;
 						confirmRevoke = true;
 					}}
-					testid="nss-key-revoke">Revoke key</Button
+					testid="nss-key-revoke"
 				>
+					Revoke key
+				</Button>
 			{/if}
 		{/snippet}
 	</PageHeading>
@@ -629,9 +631,9 @@
 			you are not in.
 		</Alert>
 	{:else if loadError}
-		<Alert variant="error" title="Could not load this key" onretry={retry} testid="nss-key-error"
-			>{loadError}</Alert
-		>
+		<Alert variant="error" title="Could not load this key" onretry={retry} testid="nss-key-error">
+			{loadError}
+		</Alert>
 	{:else if !hasLoaded || !key}
 		<LoadingBlock shape="lines" count={6} label="Loading this key…" testid="nss-key-loading" />
 	{:else}
@@ -657,9 +659,9 @@
 			<div class="flex flex-wrap items-start justify-between gap-3">
 				<div class="flex min-w-0 flex-wrap items-center gap-3">
 					<KeyStatusBadge {status} testid="nss-key-status" />
-					<span class="text-lg font-semibold break-words text-ink" data-testid="nss-key-name"
-						>{key.name}</span
-					>
+					<span class="text-lg font-semibold break-words text-ink" data-testid="nss-key-name">
+						{key.name}
+					</span>
 				</div>
 				<CopyableId value={key.id} label="Key id" length={key.id.length} testid="nss-key-id" />
 			</div>
@@ -753,8 +755,10 @@
 							bind:this={previousValue}
 							tabindex="-1"
 							class="text-ink-muted"
-							data-testid="nss-key-previous">None accepted</span
+							data-testid="nss-key-previous"
 						>
+							None accepted
+						</span>
 					{/if}
 				</DetailRow>
 			</dl>
@@ -767,8 +771,10 @@
 							rotateError = null;
 							confirmRotate = true;
 						}}
-						testid="nss-key-rotate">Rotate secret</Button
+						testid="nss-key-rotate"
 					>
+						Rotate secret
+					</Button>
 				{:else if mayRotate}
 					<span class="text-dense text-ink-muted" data-testid="nss-key-rotate-held">
 						Rotate again once the new secret above is stored and you press Done.
@@ -803,9 +809,9 @@
 						{@render editForm('description', 'textarea')}
 					{:else}
 						<span class="inline-flex flex-wrap items-center gap-2">
-							<span class={key.description ? 'text-ink' : 'text-ink-muted'}
-								>{key.description || 'None'}</span
-							>
+							<span class={key.description ? 'text-ink' : 'text-ink-muted'}>
+								{key.description || 'None'}
+							</span>
 							{#if mayEdit}{@render editButton('description')}{/if}
 						</span>
 					{/if}
@@ -850,17 +856,18 @@
 						{@render editForm('email', 'email')}
 					{:else}
 						<span class="inline-flex flex-wrap items-center gap-2">
-							<span class={key.notification_email ? 'text-ink' : 'text-ink-muted'}
-								>{key.notification_email || 'Nowhere'}</span
-							>
+							<span class={key.notification_email ? 'text-ink' : 'text-ink-muted'}>
+								{key.notification_email || 'Nowhere'}
+							</span>
 							{#if mayEdit}{@render editButton('email')}{/if}
 						</span>
 					{/if}
 				</DetailRow>
 				<DetailRow label="Created">
 					{formatDateTime(key.created_at)}
-					{#if key.created_by_username}by <span class="font-mono">{key.created_by_username}</span
-						>{/if}
+					{#if key.created_by_username}by <span class="font-mono">
+							{key.created_by_username}
+						</span>{/if}
 				</DetailRow>
 			</dl>
 		</PageSection>
@@ -875,8 +882,10 @@
 					variant="error"
 					title="Could not load this key's usage"
 					onretry={retryUsage}
-					testid="nss-key-usage-error">{usageError}</Alert
+					testid="nss-key-usage-error"
 				>
+					{usageError}
+				</Alert>
 			{:else if !usageLoaded}
 				<LoadingBlock shape="table" count={3} testid="nss-key-usage-loading" />
 			{:else if usage.length === 0}
@@ -915,9 +924,9 @@
 										<td class="text-right">{row.lookups.toLocaleString()}</td>
 										<td class="text-right whitespace-nowrap" data-testid="nss-key-usage-misses">
 											{row.misses.toLocaleString()}
-											<span class="text-ink-muted"
-												>({formatPercent(missRate(row.lookups, row.misses))})</span
-											>
+											<span class="text-ink-muted">
+												({formatPercent(missRate(row.lookups, row.misses))})
+											</span>
 										</td>
 										<td class="whitespace-nowrap text-ink-muted max-sm:hidden">
 											{timeOfDay(row.first_seen)} to {timeOfDay(row.last_seen)}
@@ -981,17 +990,17 @@
 			{:else if renewal === 'never' || !renewed}
 				The key still never expires.
 			{:else if renewal === 'gains'}
-				<span class="text-trimmed"
-					>The key now gets an expiry:
+				<span class="text-trimmed">
+					The key now gets an expiry:
 					<span class="font-semibold">{formatDateTime(renewed.toISOString())}</span>. Until now it
-					never expired.</span
-				>
+					never expired.
+				</span>
 			{:else if renewal === 'earlier' && settings}
-				<span class="text-trimmed"
-					>The key's expiry moves earlier, to
+				<span class="text-trimmed">
+					The key's expiry moves earlier, to
 					<span class="font-semibold">{formatDateTime(renewed.toISOString())}</span>, because the
-					server's limit is now {formatDuration(settings.max_lifetime_seconds)}.</span
-				>
+					server's limit is now {formatDuration(settings.max_lifetime_seconds)}.
+				</span>
 			{:else}
 				The key's expiry is renewed to
 				<span class="font-semibold text-ink">{formatDateTime(renewed.toISOString())}</span>.
@@ -1031,8 +1040,10 @@
 				<a
 					href={`${resolve('/nss-keys/[id]/rotation', { id: key.id })}${listContext}`}
 					class="text-accent hover:underline"
-					data-testid="nss-key-clear-report-link">rotation report</a
+					data-testid="nss-key-clear-report-link"
 				>
+					rotation report
+				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				before you go on.
 			{:else if notSwitched === null}
@@ -1040,10 +1051,10 @@
 			{:else if notSwitched === 0}
 				Every host seen since the rotation has switched to the new secret.
 			{:else}
-				<span class="font-semibold text-danger"
-					>{notSwitched}
-					{notSwitched === 1 ? 'host' : 'hosts'} still on the old secret will start failing.</span
-				>
+				<span class="font-semibold text-danger">
+					{notSwitched}
+					{notSwitched === 1 ? 'host' : 'hosts'} still on the old secret will start failing.
+				</span>
 				{#if totalHosts}That is {notSwitched} of {totalHosts} hosts seen.{/if}
 			{/if}
 		</p>

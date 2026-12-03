@@ -9,6 +9,7 @@ package pubsub
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -43,6 +44,17 @@ type PubSub struct {
 	channel        *gochannel.GoChannel
 	natsPublisher  *natslib.Publisher
 	natsSubscriber *natslib.Subscriber
+
+	// The two NATS connections, held so their options can be checked against
+	// a live broker; the publisher and subscriber own and close them.
+	pubConn *natsgo.Conn
+	subConn *natsgo.Conn
+
+	// closed receives an error when a NATS connection closes, which with
+	// unlimited reconnects only happens if something gave up on it for good.
+	// Run returns that error so the process exits and its supervisor
+	// restarts it. Nil for gochannel, where a receive blocks forever.
+	closed chan error
 }
 
 // New builds a pub/sub pair and Router ready for handlers to be registered.
@@ -169,23 +181,29 @@ func (p *PubSub) buildRouter(wmLogger watermill.LoggerAdapter) error {
 // wait before retrying, which is acceptable for the interactive approval
 // flow. See docs/dev/multi-instance-safety-plan.md for durability reasoning.
 func newNATS(cfg *config.PubSubConfig, wmLogger watermill.LoggerAdapter, sLogger *slog.Logger) (*PubSub, error) {
-	// Create the publisher
-	pub, err := natslib.NewPublisher(
-		natslib.PublisherConfig{
-			URL: cfg.NATS.URL,
-			NatsOptions: []natsgo.Option{
-				natsgo.ClientCert(cfg.NATS.CertFile, cfg.NATS.KeyFile),
-				natsgo.RootCAs(cfg.NATS.CAFile),
-			},
-			Marshaler:         natslib.JSONMarshaler{},
-			SubjectCalculator: subjectCalculator,
-			JetStream: natslib.JetStreamConfig{
-				Disabled: true,
-			},
-		},
-		wmLogger,
-	)
+	// One slot is enough: Run needs only the first close to end the process.
+	closed := make(chan error, 1)
+	natsOptions := append([]natsgo.Option{
+		natsgo.ClientCert(cfg.NATS.CertFile, cfg.NATS.KeyFile),
+		natsgo.RootCAs(cfg.NATS.CAFile),
+	}, connectionOptions(closed, sLogger)...)
+
+	// The publisher's connection is made here rather than by watermill so it
+	// can carry publishOptions, which the subscriber's must not.
+	pubConn, err := natsgo.Connect(cfg.NATS.URL, append(natsOptions, publishOptions()...)...)
 	if err != nil {
+		return nil, fmt.Errorf("failed to create NATS publisher: cannot connect to nats: %w", err)
+	}
+	pubCfg := natslib.PublisherConfig{
+		Marshaler:         natslib.JSONMarshaler{},
+		SubjectCalculator: subjectCalculator,
+		JetStream: natslib.JetStreamConfig{
+			Disabled: true,
+		},
+	}
+	pub, err := natslib.NewPublisherWithNatsConn(pubConn, pubCfg.GetPublisherPublishConfig(), wmLogger)
+	if err != nil {
+		pubConn.Close()
 		return nil, fmt.Errorf("failed to create NATS publisher: %w", err)
 	}
 
@@ -194,10 +212,7 @@ func newNATS(cfg *config.PubSubConfig, wmLogger watermill.LoggerAdapter, sLogger
 	// confirmingSubscriber). The publisher keeps its own connection:
 	// Subscriber.Close drains whatever connection it was handed, which
 	// would take the publisher down with it if the two shared one.
-	subConn, err := natsgo.Connect(cfg.NATS.URL,
-		natsgo.ClientCert(cfg.NATS.CertFile, cfg.NATS.KeyFile),
-		natsgo.RootCAs(cfg.NATS.CAFile),
-	)
+	subConn, err := natsgo.Connect(cfg.NATS.URL, natsOptions...)
 	if err != nil {
 		_ = pub.Close()
 		return nil, fmt.Errorf("failed to connect to NATS for subscriptions: %w", err)
@@ -232,7 +247,68 @@ func newNATS(cfg *config.PubSubConfig, wmLogger watermill.LoggerAdapter, sLogger
 		Subscriber:     &confirmingSubscriber{Subscriber: sub, conn: subConn},
 		natsPublisher:  pub,
 		natsSubscriber: sub,
+		pubConn:        pubConn,
+		subConn:        subConn,
+		closed:         closed,
 	}, nil
+}
+
+// publishOptions applies to the publisher's connection only.
+//
+// nats.go buffers publishes made while it reconnects and sends them once it
+// is back. With unlimited reconnects that window is the whole outage, so a
+// sign job approved ten minutes into one would be signed on reconnect for a
+// client that stopped waiting long ago. With no buffer the publish fails at
+// once and the approval reports it. The cost is that a publish during even a
+// brief failover between cluster nodes fails too, rather than being held.
+func publishOptions() []natsgo.Option {
+	return []natsgo.Option{natsgo.ReconnectBufSize(-1)}
+}
+
+// connectionOptions sets how both NATS connections behave once established.
+//
+// nats.go's default gives up after 60 reconnect attempts per server, about
+// two minutes against a single broker, and then closes the connection for
+// good while ssoosshd keeps running and serving, unable to sign or deliver.
+// Reconnecting without limit rides out an outage of any length. A close
+// that still happens (the broker refusing the client's credentials twice in
+// a row, which nats.go treats as final) is reported on closed so Run can
+// end the process and its supervisor can restart it, rather than leaving
+// it up and useless.
+func connectionOptions(closed chan<- error, logger *slog.Logger) []natsgo.Option {
+	return []natsgo.Option{
+		natsgo.MaxReconnects(-1),
+		natsgo.DisconnectErrHandler(func(_ *natsgo.Conn, err error) {
+			logger.Warn("NATS connection lost, reconnecting", "error", err)
+		}),
+		// Without this, an outage logs one line at its start and then
+		// nothing, even when every attempt is being refused (an expired
+		// client certificate, say). nats.go reads cert_file and key_file
+		// again on every attempt, so a renewed certificate heals it.
+		natsgo.ReconnectErrHandler(func(_ *natsgo.Conn, err error) {
+			logger.Warn("NATS reconnect attempt failed", "error", err)
+		}),
+		natsgo.ReconnectHandler(func(nc *natsgo.Conn) {
+			logger.Info("NATS connection restored", "url", nc.ConnectedUrlRedacted())
+		}),
+		natsgo.ClosedHandler(func(nc *natsgo.Conn) {
+			// Non-blocking: both connections share the slot, and the close
+			// at shutdown arrives after Run has stopped reading.
+			select {
+			case closed <- closeError(nc.LastError()):
+			default:
+			}
+		}),
+	}
+}
+
+// closeError describes a closed connection, carrying the cause when nats.go
+// recorded one; a close with no recorded error still has to end Run.
+func closeError(cause error) error {
+	if cause == nil {
+		return errors.New("NATS connection closed")
+	}
+	return fmt.Errorf("NATS connection closed: %w", cause)
 }
 
 // confirmingSubscriber makes Subscribe synchronous with respect to the NATS
@@ -342,7 +418,14 @@ func dropAfterRetries(logger watermill.LoggerAdapter) message.HandlerMiddleware 
 // its context alone stops handler processing, not Run itself — see
 // watermill's message.Router.Run), so this watches ctx itself and closes
 // the Router when it's done.
+//
+// It also returns, with an error, when a NATS connection closes for good:
+// servicerunner then cancels every other service and the process exits
+// non-zero, which is what lets a supervisor restart it.
 func (p *PubSub) Run(ctx context.Context) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
 	go func() {
 		<-ctx.Done()
 
@@ -367,7 +450,18 @@ func (p *PubSub) Run(ctx context.Context) error {
 		_ = p.Router.Close()
 	}()
 
-	return p.Router.Run(ctx)
+	routerDone := make(chan error, 1)
+	go func() { routerDone <- p.Router.Run(ctx) }()
+
+	select {
+	case err := <-routerDone:
+		return err
+	case err := <-p.closed:
+		// Cancelling closes the Router through the goroutine above; wait for
+		// it so handlers have stopped before the process starts shutting down.
+		cancel()
+		return errors.Join(err, <-routerDone)
+	}
 }
 
 // Close shuts down the Router before the underlying transport (gochannel or

@@ -38,3 +38,14 @@ func (s *shutdownManager) Run(ctx context.Context) {
 		slog.ErrorContext(ctx, "Error shutting down services", slog.Any("error", err))
 	}
 }
+
+// runServices runs services until the first one ends, then the shutdown
+// hooks, and returns what the services returned. The hooks run on the error
+// path too: a service ending with an error (a NATS connection closed for
+// good, say) must still get the final NSS usage flush and the telemetry and
+// log flush before the process exits.
+func runServices(ctx context.Context, services []servicerunner.Service, shutdowns *shutdownManager) error {
+	err := servicerunner.NewServiceRunner(services...).Run(ctx)
+	shutdowns.Run(ctx)
+	return err
+}
