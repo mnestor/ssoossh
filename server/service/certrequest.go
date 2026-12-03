@@ -445,10 +445,7 @@ func (s *CertRequestService) CreateRequest(ctx context.Context, p NewCertRequest
 	// It is a fact the server established about this connection rather than a
 	// claim the client made, and it is worth recording even when the client
 	// reached ssoosshd over a link-local address.
-	p.RequestedOptions.SourceAddresses = normalizeSourceAddresses(p.RequestedOptions.SourceAddresses)
-	if p.SourceIP != "" && !sourceAddressesInclude(p.RequestedOptions.SourceAddresses, p.SourceIP) {
-		p.RequestedOptions.SourceAddresses = append(p.RequestedOptions.SourceAddresses, p.SourceIP)
-	}
+	p.RequestedOptions = withReportedAddresses(p.RequestedOptions, p.SourceIP)
 
 	optionsJSON, err := json.Marshal(p.RequestedOptions)
 	if err != nil {

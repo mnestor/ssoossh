@@ -121,6 +121,13 @@ type RequestedOptions struct {
 	// prefix length, host bits kept ("10.1.1.5/24").
 	SourceAddresses []string `json:"source_addresses,omitempty"`
 
+	// TemporarySourceAddresses are the caller's IPv6 temporary (privacy)
+	// addresses, in the same forms, kept apart from SourceAddresses because
+	// the OS replaces them within about a day. The approval page offers
+	// them unchecked, marked as rotating. Deprecated addresses are sent in
+	// neither list. Optional: a caller that cannot tell sends none.
+	TemporarySourceAddresses []string `json:"temporary_source_addresses,omitempty"`
+
 	// NoTouchRequired requests the OpenSSH "no-touch-required" extension.
 	// Only meaningful for service enrollment of a hardware-backed sk- key.
 	NoTouchRequired bool `json:"no_touch_required,omitempty"`

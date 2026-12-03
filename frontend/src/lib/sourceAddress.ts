@@ -28,6 +28,8 @@ export interface SourceCandidate {
 	link?: string;
 	/** True for the address ssoosshd saw the request come from. */
 	observed: boolean;
+	/** True for an IPv6 privacy address the host reported; it rotates within a day. */
+	temporary: boolean;
 	family: 4 | 6;
 }
 
@@ -248,14 +250,19 @@ function within(inner: ParsedNetwork, outer: ParsedNetwork): boolean {
 
 /**
  * sourceCandidates lists the addresses a request carried: every parseable
- * entry the client reported (with its link when it sent one) and the
- * address the server observed, once each. The observed one is marked, so a
- * row can say which of the two it is.
+ * entry the client reported (with its link when it sent one), stable ones
+ * first, then its temporary ones, and the address the server observed, once
+ * each. The observed and the temporary ones are marked, so a row can say
+ * which it is.
  */
-export function sourceCandidates(reported: string[], observedIP: string): SourceCandidate[] {
+export function sourceCandidates(
+	reported: string[],
+	observedIP: string,
+	temporary: string[] = []
+): SourceCandidate[] {
 	const out: SourceCandidate[] = [];
 	const observed = parseAddress(observedIP);
-	const add = (address: ParsedAddress, link?: ParsedNetwork) => {
+	const add = (address: ParsedAddress, link?: ParsedNetwork, rotating = false) => {
 		const text = formatAddress(address.value, address.family);
 		const existing = out.find((c) => c.address === text);
 		if (existing) {
@@ -267,21 +274,44 @@ export function sourceCandidates(reported: string[], observedIP: string): Source
 			link: link ? `${text}/${link.bits}` : undefined,
 			observed:
 				!!observed && observed.family === address.family && observed.value === address.value,
+			temporary: rotating,
 			family: address.family
 		});
 	};
-	for (const entry of reported) {
-		const slash = entry.indexOf('/');
-		const address = parseAddress(slash < 0 ? entry : entry.slice(0, slash));
-		if (!address) {
-			continue;
+	const addEach = (entries: string[], rotating: boolean) => {
+		for (const entry of entries) {
+			const slash = entry.indexOf('/');
+			const address = parseAddress(slash < 0 ? entry : entry.slice(0, slash));
+			if (address) {
+				add(address, slash < 0 ? undefined : (parseNetwork(entry) ?? undefined), rotating);
+			}
 		}
-		add(address, slash < 0 ? undefined : (parseNetwork(entry) ?? undefined));
-	}
+	};
+	addEach(reported, false);
+	addEach(temporary, true);
 	if (observed) {
 		add(observed);
 	}
 	return out;
+}
+
+/**
+ * pinStartsChecked is where the certificate pin starts: the host's own
+ * stable interface addresses, which under NAT are what target hosts see,
+ * including a bare one an older client sent without its link. An address
+ * only the server saw is the NAT's, and a temporary one is gone within a
+ * day, so neither starts checked.
+ */
+export function pinStartsChecked(candidate: SourceCandidate): boolean {
+	return !candidate.temporary && (!candidate.observed || candidate.link !== undefined);
+}
+
+/**
+ * lockStartsChecked is where the retrieval lock starts: the address this
+ * server saw, the only one it can check, even when that address rotates.
+ */
+export function lockStartsChecked(candidate: SourceCandidate): boolean {
+	return candidate.observed;
 }
 
 /** floorFor is the axis's shortest permitted prefix for a family. */

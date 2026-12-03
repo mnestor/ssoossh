@@ -167,10 +167,11 @@ func completeVerificationURL(code string) string { return "/c/" + code }
 // service.RequestedOptions's doc comment.
 func toServiceOptions(o apitypes.RequestedOptions) service.RequestedOptions {
 	return service.RequestedOptions{
-		Extensions:      o.Extensions,
-		ForceCommand:    o.ForceCommand,
-		SourceAddresses: o.SourceAddresses,
-		NoTouchRequired: o.NoTouchRequired,
+		Extensions:               o.Extensions,
+		ForceCommand:             o.ForceCommand,
+		SourceAddresses:          o.SourceAddresses,
+		TemporarySourceAddresses: o.TemporarySourceAddresses,
+		NoTouchRequired:          o.NoTouchRequired,
 	}
 }
 

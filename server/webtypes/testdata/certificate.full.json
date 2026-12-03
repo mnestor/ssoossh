@@ -50,6 +50,9 @@
       "198.51.100.0/24",
       "203.0.113.7/32"
     ],
+    "temporary_source_addresses": [
+      "2001:db8::a1b2/64"
+    ],
     "no_touch_required": true
   },
   "decided_policy_explanation": "{\"v\":1,\"cert_type\":\"user\",\"policy_configured\":false,\"ceiling\":\"8h0m0s\",\"effective_duration\":\"8h0m0s\"}",

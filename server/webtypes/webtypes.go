@@ -514,7 +514,10 @@ type CertificateOptionsResponse struct {
 	Extensions      []string `json:"extensions" validate:"required"`
 	ForceCommand    string   `json:"force_command,omitempty"`
 	SourceAddresses []string `json:"source_addresses,omitempty"`
-	NoTouchRequired bool     `json:"no_touch_required" validate:"required"`
+	// TemporarySourceAddresses are the host's rotating IPv6 addresses, on
+	// the requested side only; the page offers them unchecked.
+	TemporarySourceAddresses []string `json:"temporary_source_addresses,omitempty"`
+	NoTouchRequired          bool     `json:"no_touch_required" validate:"required"`
 }
 
 // RequestDetailResponse is what a human is shown before approving.

@@ -371,9 +371,11 @@ func runLogin(ctx context.Context, root *RootCommand, out io.Writer, force bool)
 		printEffectiveExtensions(out, effectiveExts, loginExtensions, removals)
 	}
 
+	local := api.LocalInterfaceAddresses()
 	pending, err := root.API().CreateUserRequest(ctx, hostContext, publicKey, pinnedCAFingerprints(cfg), api.RequestedOptions{
-		Extensions:      effectiveExts,
-		SourceAddresses: api.LocalInterfaceAddresses(),
+		Extensions:               effectiveExts,
+		SourceAddresses:          local.Stable,
+		TemporarySourceAddresses: local.Temporary,
 	}, clientPolicy(cfg))
 	if err != nil {
 		return fmt.Errorf("request a certificate: %w", err)

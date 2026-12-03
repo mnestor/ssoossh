@@ -67,10 +67,11 @@ var (
 // requestedOptions is populated for every request body that carries one, so
 // the nested shape is pinned inside each parent rather than only standalone.
 var requestedOptions = apitypes.RequestedOptions{
-	Extensions:      []string{"permit-pty", "permit-agent-forwarding"},
-	ForceCommand:    "/usr/local/bin/audit-shell",
-	SourceAddresses: []string{"198.51.100.0/24", "203.0.113.7/32"},
-	NoTouchRequired: true,
+	Extensions:               []string{"permit-pty", "permit-agent-forwarding"},
+	ForceCommand:             "/usr/local/bin/audit-shell",
+	SourceAddresses:          []string{"198.51.100.0/24", "203.0.113.7/32"},
+	TemporarySourceAddresses: []string{"2001:db8::a1b2/64"},
+	NoTouchRequired:          true,
 }
 
 // fullFixtures are instances with every field set to a distinguishable

@@ -112,6 +112,37 @@ func normalizeSourceAddresses(addrs []string) []string {
 	return out
 }
 
+// withReportedAddresses returns opts with both reported lists normalized
+// (see normalizeSourceAddresses) and sourceIP, the observed address, unioned
+// into SourceAddresses unless either list already holds it. An address in
+// both lists is kept only as stable: a client claiming both has said
+// nothing reliable about rotation, and stable is the answer clients gave
+// before temporary addresses were reported at all.
+//
+// An observed address the client reported as temporary stays in the
+// temporary list. A privacy host sends from its temporary address, so that
+// is usually what ssoosshd observes, and the approval page needs to know it
+// rotates to say so.
+func withReportedAddresses(opts RequestedOptions, sourceIP string) RequestedOptions {
+	opts.SourceAddresses = normalizeSourceAddresses(opts.SourceAddresses)
+	var temporary []string
+	for _, entry := range normalizeSourceAddresses(opts.TemporarySourceAddresses) {
+		addr := entry
+		if r, ok := parseReportedAddress(entry); ok {
+			addr = r.Addr.String()
+		}
+		if !sourceAddressesInclude(opts.SourceAddresses, addr) {
+			temporary = append(temporary, entry)
+		}
+	}
+	opts.TemporarySourceAddresses = temporary
+	if sourceIP != "" && !sourceAddressesInclude(opts.SourceAddresses, sourceIP) &&
+		!sourceAddressesInclude(opts.TemporarySourceAddresses, sourceIP) {
+		opts.SourceAddresses = append(opts.SourceAddresses, sourceIP)
+	}
+	return opts
+}
+
 // indexOfAddr returns the index of the parsed entry whose address is addr,
 // or -1. Unparsed placeholders carry the zero Addr, which no real address
 // equals.
@@ -203,10 +234,13 @@ func (p sourceAddressAxisPolicy) enabled() bool {
 }
 
 // sourceAddressCandidates returns the addresses a request carried: every
-// parseable entry of its stored SourceAddresses (the host's reported
-// interfaces, with the observed address already unioned in by CreateRequest)
-// plus the observed address itself, in case an older row lacks it. These are
-// the only addresses a selection may be anchored to.
+// parseable entry of its stored SourceAddresses and TemporarySourceAddresses
+// (the host's reported interfaces, with the observed address already
+// unioned in by CreateRequest) plus the observed address itself, in case an
+// older row lacks it. These are the only addresses a selection may be
+// anchored to. A temporary address is a candidate like a stable one: pinning
+// its whole subnet is the fix for a host that sends from rotating
+// addresses.
 func sourceAddressCandidates(stored []string, observed string) []netip.Addr {
 	var out []netip.Addr
 	add := func(a netip.Addr) {
@@ -336,7 +370,7 @@ func requestCandidates(req model.CertificateRequest) []netip.Addr {
 	if err := json.Unmarshal([]byte(req.RequestedOptions), &stored); err != nil {
 		return sourceAddressCandidates(nil, req.SourceIP)
 	}
-	return sourceAddressCandidates(stored.SourceAddresses, req.SourceIP)
+	return sourceAddressCandidates(append(stored.SourceAddresses, stored.TemporarySourceAddresses...), req.SourceIP)
 }
 
 // SourceAddressAxisSettings is one source-address axis as an approver's

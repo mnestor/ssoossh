@@ -161,17 +161,31 @@ the code from:
 The table is one row per address, grouped under the network the host reported
 it on, shown as the network's masked form such as `10.1.1.0/24`. An address
 reported with no network is a row on its own. The observed address is marked
-"seen by this server". Each column has a checkbox per address:
+"seen by this server", and an IPv6 temporary (privacy) address the host
+reported is marked "rotating". Each column has a checkbox per address:
 
-- **Pin** starts checked on every address the host reported with a network,
-  and on any address this server did not see. The address seen here starts
-  unchecked unless the host also reported it with a network.
-- **Lock** starts checked only on the address this server saw.
+- **Pin** starts checked on every stable address the host reported with a
+  network, and on any address this server did not see. The address seen here
+  starts unchecked unless the host also reported it with a network. A rotating
+  address always starts unchecked.
+- **Lock** starts checked only on the address this server saw, even when it is
+  rotating.
+
+The client leaves out deprecated IPv6 addresses, which the host no longer
+connects from. It reports temporary ones apart on Linux and macOS. On Windows
+it can tell deprecated addresses but not temporary ones, so they show as
+stable.
+
+A rotating address is replaced within about a day, and macOS, Windows and most
+Linux desktops start new IPv6 connections from it. A pin or lock on that
+address, or on the host's stable IPv6 address, stops matching the host's IPv6
+connections once it rotates. A group that holds one says so, and points to the
+**whole subnet** when the deployment allows one wider than a single host.
 
 A checked address is sent as its own host network (`/32` or `/128`) unless the
 deployment's `default_prefix` widens it. A row group's **whole subnet** checkbox
-sends the subnet instead, with an editable CIDR, for hosts that rotate IPv6
-privacy addresses. The widest network you can pick is set by `max_expansion`,
+sends the subnet instead, with an editable CIDR, which is the fix for a group
+marked rotating. The widest network you can pick is set by `max_expansion`,
 and `allowed_networks` can narrow it further. A long group shows three addresses
 and the one seen here until you press its **Show N more** button.
 

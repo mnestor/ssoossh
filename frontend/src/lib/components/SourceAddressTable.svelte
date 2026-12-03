@@ -25,6 +25,7 @@
 		checkNetwork,
 		collapseNetworks,
 		covers,
+		parseNetwork,
 		sharedPrefix,
 		sourceRows,
 		type AxisRow,
@@ -96,6 +97,22 @@
 
 	/** canWiden reports whether an axis's subnet for a row is wider than its hosts. */
 	const canWiden = (cell: AxisRow) => cell.values.some((v) => v !== cell.value);
+
+	/** rotates reports whether a row group holds an address that rotates. */
+	const rotates = (row: SourceRow) => row.members.some((m) => m.temporary);
+
+	/**
+	 * offersSubnet reports whether any column's subnet for a row covers more
+	 * than one host, so pointing to it can help. canWiden alone is not
+	 * enough: with the ceiling at a single host, the subnet is just one
+	 * address.
+	 */
+	function offersSubnet(r: number): boolean {
+		return columns.some(({ axis }) => {
+			const net = parseNetwork(cells[axis][r].value);
+			return net !== null && net.bits < (net.family === 4 ? 32 : 128);
+		});
+	}
 
 	/** wholeError is why the server would refuse an axis's subnet for a row, or null. */
 	function wholeError(axis: Axis, column: SourceAddressColumn, r: number): string | null {
@@ -252,6 +269,28 @@
 							</td>
 						{/each}
 					</tr>
+					<!-- A privacy host connects from its rotating addresses, so a
+					     host network on one stops matching within a day; the
+					     subnet is the fix when config allows one. -->
+					{#if rotates(row)}
+						<tr>
+							<td colspan={columns.length + 1} class="border-b-0 px-3 pb-1">
+								<p
+									class="flex max-w-[70ch] items-start gap-1.5 text-meta text-trimmed"
+									data-testid="source-rotating-note-{r}"
+								>
+									<span class="mt-0.5 inline-flex shrink-0">
+										<Icon name="alert-triangle" size="xs" />
+									</span>
+									<span>
+										Rotating addresses change within a day, and this host connects from them, so a
+										pin or lock on one stops matching.
+										{#if offersSubnet(r)}Use the whole subnet instead.{/if}
+									</span>
+								</p>
+							</td>
+						</tr>
+					{/if}
 					{#each columns as { axis, column } (axis)}
 						{@const cell = cells[axis][r]}
 						{@const error = results[axis]?.wholeErrors[r] ?? null}
@@ -308,6 +347,14 @@
 										data-testid="source-seen-{r}-{m}"
 									>
 										seen by this server
+									</span>
+								{/if}
+								{#if member.temporary}
+									<span
+										class="inline-flex items-center rounded bg-trimmed-surface px-2 py-0.5 text-xs font-semibold text-trimmed"
+										data-testid="source-rotating-{r}-{m}"
+									>
+										rotating
 									</span>
 								{/if}
 							</div>

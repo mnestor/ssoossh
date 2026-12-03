@@ -29,8 +29,7 @@ func parseReported(t *testing.T, a string) (netip.Addr, bool) {
 func TestLocalInterfaceAddresses_ShouldReturnParseableNonLoopbackAddresses(t *testing.T) {
 	t.Parallel()
 
-	addrs := LocalInterfaceAddresses()
-	for _, a := range addrs {
+	for _, a := range LocalInterfaceAddresses().all() {
 		ip, ok := parseReported(t, a)
 		if !ok {
 			continue
@@ -63,7 +62,7 @@ func TestLocalInterfaceAddresses_ShouldNotPanicWhenCalledRepeatedly(t *testing.T
 func TestLocalInterfaceAddresses_ShouldNotRepeatAnAddress(t *testing.T) {
 	t.Parallel()
 
-	addrs := LocalInterfaceAddresses()
+	addrs := LocalInterfaceAddresses().all()
 	seen := make(map[string]bool, len(addrs))
 	for _, a := range addrs {
 		if seen[a] {
@@ -80,7 +79,7 @@ func TestLocalInterfaceAddresses_ShouldNotRepeatAnAddress(t *testing.T) {
 func TestLocalInterfaceAddresses_ShouldNotReturnLinkLocalAddresses(t *testing.T) {
 	t.Parallel()
 
-	for _, a := range LocalInterfaceAddresses() {
+	for _, a := range LocalInterfaceAddresses().all() {
 		p, err := netip.ParsePrefix(a)
 		if err != nil {
 			continue // covered by the parseability test above
@@ -170,38 +169,74 @@ func TestAppendInterfaceAddresses(t *testing.T) {
 		n.IP = ip
 		return n
 	}
+	// flagged answers the OS flag lookup from a fixed table, keyed by
+	// interface name and address, the way the per-OS readers are asked.
+	flagged := func(table map[string]addressFlags) flagLookup {
+		return func(iface string, addr netip.Addr) addressFlags {
+			return table[iface+" "+addr.String()]
+		}
+	}
 
 	tests := []struct {
 		name  string
-		start []string
+		start LocalAddresses
 		in    []net.Addr
-		want  []string
+		flags map[string]addressFlags
+		want  LocalAddresses
 	}{
 		{
 			name: "should keep usable addresses with their prefixes in order",
 			in:   []net.Addr{ipNet("10.1.1.5/24"), ipNet("2001:db8::5/64")},
-			want: []string{"10.1.1.5/24", "2001:db8::5/64"},
+			want: LocalAddresses{Stable: []string{"10.1.1.5/24", "2001:db8::5/64"}},
 		},
 		{
 			name: "should skip loopback and link-local addresses",
 			in:   []net.Addr{ipNet("127.0.0.1/8"), ipNet("::1/128"), ipNet("fe80::1/64"), ipNet("169.254.1.1/16"), ipNet("10.1.1.5/24")},
-			want: []string{"10.1.1.5/24"},
+			want: LocalAddresses{Stable: []string{"10.1.1.5/24"}},
 		},
 		{
 			name: "should skip an address that is not an IPNet",
 			in:   []net.Addr{&net.IPAddr{IP: net.ParseIP("10.1.1.5")}},
-			want: nil,
 		},
 		{
 			name: "should skip an address with a non-canonical mask",
 			in:   []net.Addr{&net.IPNet{IP: net.ParseIP("10.1.1.5").To4(), Mask: net.IPv4Mask(255, 0, 255, 0)}},
-			want: nil,
 		},
 		{
 			name:  "should not repeat an address already gathered from another interface",
-			start: []string{"10.1.1.5/24"},
+			start: LocalAddresses{Stable: []string{"10.1.1.5/24"}},
 			in:    []net.Addr{ipNet("10.1.1.5/24"), ipNet("10.2.0.9/16")},
-			want:  []string{"10.1.1.5/24", "10.2.0.9/16"},
+			want:  LocalAddresses{Stable: []string{"10.1.1.5/24", "10.2.0.9/16"}},
+		},
+		{
+			name:  "should list a temporary address apart from the stable ones",
+			in:    []net.Addr{ipNet("2001:db8::5/64"), ipNet("2001:db8::a1b2/64")},
+			flags: map[string]addressFlags{"en0 2001:db8::a1b2": {temporary: true}},
+			want:  LocalAddresses{Stable: []string{"2001:db8::5/64"}, Temporary: []string{"2001:db8::a1b2/64"}},
+		},
+		{
+			name: "should drop a deprecated address, temporary or not",
+			in:   []net.Addr{ipNet("2001:db8::5/64"), ipNet("2001:db8::c3/64"), ipNet("2001:db8:1::5/64")},
+			flags: map[string]addressFlags{
+				"en0 2001:db8::c3":  {temporary: true, deprecated: true},
+				"en0 2001:db8:1::5": {deprecated: true},
+			},
+			want: LocalAddresses{Stable: []string{"2001:db8::5/64"}},
+		},
+		{
+			name:  "should not repeat a temporary address already gathered",
+			start: LocalAddresses{Temporary: []string{"2001:db8::a1b2/64"}},
+			in:    []net.Addr{ipNet("2001:db8::a1b2/64")},
+			flags: map[string]addressFlags{"en0 2001:db8::a1b2": {temporary: true}},
+			want:  LocalAddresses{Temporary: []string{"2001:db8::a1b2/64"}},
+		},
+		// Privacy addresses are an IPv6 mechanism; the OS is not asked about
+		// an IPv4 address, so a stray answer cannot hide one.
+		{
+			name:  "should never ask about or flag an IPv4 address",
+			in:    []net.Addr{ipNet("10.1.1.5/24")},
+			flags: map[string]addressFlags{"en0 10.1.1.5": {temporary: true, deprecated: true}},
+			want:  LocalAddresses{Stable: []string{"10.1.1.5/24"}},
 		},
 	}
 
@@ -209,9 +244,10 @@ func TestAppendInterfaceAddresses(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := appendInterfaceAddresses(tt.start, tt.in)
-			if !slices.Equal(got, tt.want) {
-				t.Errorf("got %v, want %v", got, tt.want)
+			got := tt.start
+			got.appendInterface("en0", tt.in, flagged(tt.flags))
+			if !slices.Equal(got.Stable, tt.want.Stable) || !slices.Equal(got.Temporary, tt.want.Temporary) {
+				t.Errorf("got %+v, want %+v", got, tt.want)
 			}
 		})
 	}

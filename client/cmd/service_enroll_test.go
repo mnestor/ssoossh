@@ -376,7 +376,7 @@ func TestRunServiceEnroll_ShouldGenerateAKeypairAndPrintTheCode(t *testing.T) {
 }
 
 // The host's interface addresses are the pin's candidates, so enroll must
-// report them. Compared against LocalInterfaceAddresses itself because the
+// report them, temporary ones apart. Compared against LocalInterfaceAddresses itself because the
 // set depends on the machine running the test.
 func TestRunServiceEnroll_ShouldReportTheHostsInterfaceAddresses(t *testing.T) {
 	client := &fakeAPIClient{result: &api.CertificateResult{Status: api.StatusEnrolled, Code: "code-123"}}
@@ -390,9 +390,13 @@ func TestRunServiceEnroll_ShouldReportTheHostsInterfaceAddresses(t *testing.T) {
 	if len(client.createdWithOpts) != 1 {
 		t.Fatalf("got %d requests, want 1", len(client.createdWithOpts))
 	}
-	got := client.createdWithOpts[0].SourceAddresses
-	if want := api.LocalInterfaceAddresses(); !slices.Equal(got, want) {
-		t.Errorf("got SourceAddresses %v, want %v", got, want)
+	got := client.createdWithOpts[0]
+	want := api.LocalInterfaceAddresses()
+	if !slices.Equal(got.SourceAddresses, want.Stable) {
+		t.Errorf("got SourceAddresses %v, want %v", got.SourceAddresses, want.Stable)
+	}
+	if !slices.Equal(got.TemporarySourceAddresses, want.Temporary) {
+		t.Errorf("got TemporarySourceAddresses %v, want %v", got.TemporarySourceAddresses, want.Temporary)
 	}
 }
 

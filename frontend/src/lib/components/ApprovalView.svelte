@@ -21,7 +21,7 @@
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import SectionLabel from '#lib/components/SectionLabel.svelte';
 	import SourceAddressTable from '#lib/components/SourceAddressTable.svelte';
-	import { sourceCandidates } from '#lib/sourceAddress.js';
+	import { lockStartsChecked, pinStartsChecked, sourceCandidates } from '#lib/sourceAddress.js';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import TypeChip from '#lib/components/TypeChip.svelte';
 	import {
@@ -245,16 +245,15 @@
 	// The two source-address pickers, service type only and only for an
 	// axis the server has on. Both offer every address the request carried:
 	// the ones the host reported and the one this server saw. They differ
-	// in which rows start checked, because they are enforced in different
-	// places. The pin is checked by the target host against the address
-	// the job connects from, which under NAT is the host's own interface
-	// address; the lock is checked by this server against the address it
-	// sees, which is the one it saw here. An address the host reported
-	// with its link is one of its own interfaces even when this server
-	// also saw it (no NAT in between), so the pin starts on it too.
+	// in which rows start checked (pinStartsChecked, lockStartsChecked),
+	// because the target host enforces the pin and this server the lock.
 	const sourcePolicy = $derived(isServiceRequest ? detail.source_address_policy : undefined);
 	const candidates = $derived(
-		sourceCandidates(detail.requested.source_addresses ?? [], detail.source_ip)
+		sourceCandidates(
+			detail.requested.source_addresses ?? [],
+			detail.source_ip,
+			detail.requested.temporary_source_addresses ?? []
+		)
 	);
 	const pinEnabled = $derived(!!sourcePolicy && sourcePolicy.pin.mode !== 'disabled');
 	const retrievalEnabled = $derived(!!sourcePolicy && sourcePolicy.retrieval.mode !== 'disabled');
@@ -1022,7 +1021,7 @@
 															'Written into every certificate this code produces as source-address. Target hosts refuse the certificate from anywhere else, so choose the addresses the job connects from: behind NAT, the ones reported by the client.',
 														emptyText: 'none, certificates from this code work from any address',
 														policy: sourcePolicy.pin,
-														startsChecked: (c) => !c.observed || c.link !== undefined
+														startsChecked: pinStartsChecked
 													}
 												: undefined}
 											retrieval={retrievalEnabled
@@ -1033,7 +1032,7 @@
 															"Where this code may be redeemed from. This server checks it against the address it sees, so choose the address it saw this request come from. A refused attempt is logged and the account's holders are told.",
 														emptyText: 'none, this code can be redeemed from any address',
 														policy: sourcePolicy.retrieval,
-														startsChecked: (c) => c.observed
+														startsChecked: lockStartsChecked
 													}
 												: undefined}
 											{candidates}
