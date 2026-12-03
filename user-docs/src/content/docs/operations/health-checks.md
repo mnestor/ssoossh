@@ -41,14 +41,19 @@ key or certificate, and the signature is discarded.
 
 ## The health listener
 
-Every mode, `sign` included, opens a second, plain-HTTP listener for probes,
-on [`health.listen`](/ssoossh/reference/config/health/#listen):
+Every mode, `sign` included, can open a second, plain-HTTP listener for
+probes. It is off until you set
+[`health.listen`](/ssoossh/reference/config/health/#listen):
 
 ```yaml
 health:
-  listen: "127.0.0.1:8081"   # the default; "" turns it off
+  listen: "127.0.0.1:8081"   # off by default
   # listen: "unix:/run/ssoossh/health.sock"
 ```
+
+Off by default, an upgrade never stops ssoosshd starting because something
+else already holds the port. Once you set an address, one that cannot be
+bound does stop the start, with an error naming `health.listen`.
 
 It answers `/healthz` and `/readyz` with no TLS, no PROXY protocol header and
 no Host check, so a local probe works whatever the main listener requires.
@@ -65,9 +70,9 @@ address.
 
 :::caution[Two processes on one host]
 An API instance and a signer on the same host (two systemd units, or two
-containers sharing the host network) cannot both use the default address.
-Give each its own `health.listen`; the second process otherwise refuses to
-start with an error naming `health.listen`. Containers with their own network
+containers sharing the host network) cannot share an address. Give each its
+own `health.listen`; the second process otherwise refuses to start with an
+error naming `health.listen`. Containers with their own network
 namespace each have their own loopback and need no change.
 :::
 
@@ -76,7 +81,7 @@ namespace each have their own loopback and need no change.
 The images are distroless, with no shell or curl, so the binary probes
 itself. [`ssoosshd healthcheck`](/ssoossh/reference/cli/ssoosshd/healthcheck/)
 reads `health.listen` from the same configuration file the process runs
-with, asks `/readyz`, and exits 0 when the instance is ready and 1 when it is
+with, so set it there first, then asks `/readyz`, and exits 0 when the instance is ready and 1 when it is
 not, naming each failing check:
 
 ```yaml
