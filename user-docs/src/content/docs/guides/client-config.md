@@ -135,6 +135,15 @@ public key so the client does not fetch it at startup.
 turns off TLS verification, which is for development against a self-signed
 certificate and defeats the point of pinning `capubkey`.
 
+**How long to wait.** [`dial_timeout`](/ssoossh/reference/client-config/#dial_timeout)
+(5 seconds) caps each TCP connect to the server, so a host that is down costs
+that long in front of `ssh`. [`request_timeout`](/ssoossh/reference/client-config/#request_timeout)
+(2 minutes) caps a call once it is connected. A service retrieval waits on the
+server's signing, so raise `request_timeout` if the server's
+`cert_options.client_timeout` is above 20 minutes. `request_timeout` does not
+limit the wait for a browser approval; `dial_timeout` still applies to the
+connect that wait starts with.
+
 **Where keys and certificates live.**
 [`use_agent`](/ssoossh/reference/client-config/#use_agent) is true by default
 and is the recommended mode; it is also the only mode

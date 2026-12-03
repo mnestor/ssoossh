@@ -293,7 +293,7 @@ to 3s so it cannot overrun bootstrap's 5s shutdown budget.
 | Extensions | Requested, intersected with the type's configured ceiling, then with the lifetime policy's grant set, minus its remove set (`narrowRequestedOptions`, then `policyOutcome.narrowOptions`) |
 | ValidDuration | The type's ceiling, narrowed by the [lifetime policy](/ssoossh/operations/certificate-policy/)'s tiers and source rules; it only ever shortens |
 | ForceCommand | **Dropped** from the request -- no config concept to bound it against |
-| SourceAddresses | **Dropped** from the request; a source rule may pin a service certificate to the address the request came from |
+| SourceAddresses | **Dropped** from the request; a source rule may pin a service certificate to the address the request came from. The approver's own pin (`cert_options.service.source_address.pin`) is a separate, approver-chosen input and is not this field |
 | NoTouchRequired | Only ever granted where the type allows it (service certificates) |
 | Who may approve | The type's `require` conditions. `require_group` is retired, and setting it is a startup error rather than a silently ignored key |
 | Principals | The approver's selection, validated against the accounts they hold (username plus `other_accounts`); with none, the username for a user request and every held account for PAM or console. A service certificate takes the selected service account, which must be one the approver holds |
@@ -307,9 +307,11 @@ violate "server config is the outer bound on every option."
 - **User, PAM and console** -- through the queue (`flowSigning`, via
   `approveForSigning`): `Approve` publishes a signing job and the listener
   delivers the result.
-- **Service** -- **bypasses the queue** (`flowEnrollment`). There is no signer
-  round trip to wait on, because the certificate isn't produced until a later
-  `service retrieve` redeems the code. `Approve` creates an `enrollments` row
+- **Service** -- **bypasses the queue at approval** (`flowEnrollment`). There is
+  no signer round trip to wait on, because the certificate isn't produced until
+  a later `service retrieve` redeems the code. Each redemption then publishes a
+  signing job to the same `certrequest.sign` queue
+  (`server/service/enrollment.go`). `Approve` creates an `enrollments` row
   holding the code, the public key, and the option set, key ID, principals
   and lifetimes fixed at approval, marks the request `enrolled`, and calls
   `notifyWaiter` synchronously. Redemption signs from that row and never
@@ -419,7 +421,8 @@ flowchart LR
       capabilities, answers from its cache or asks ssoosshd over pinned
       HTTPS with the fleet key. ssoosshd answers from its posix tables,
       which the directory sync fills from LDAP. Only ssoossh-nss and
-      ssoosshd are ssoossh code; nothing of ours runs inside the caller.
+      ssoosshd are ssoossh code; on systemd 245 and later nothing of ours runs
+      inside the caller.
     }
     subgraph Caller["Every resolving process (not ours)"]
         G["glibc"] --> M["nss-systemd"]
@@ -467,8 +470,8 @@ Some properties the design rests on:
 
 ### Why there is no NSS module of our own
 
-The obvious design is a `libnss_ssoossh.so.2` that glibc loads, and it was
-the first draft. It was dropped for systemd userdb:
+On systemd 245 and later, the obvious design is a `libnss_ssoossh.so.2` that
+glibc loads, and it was the first draft. It was dropped for systemd userdb:
 
 - **No code of ours in setuid callers.** An NSS module runs inside `sudo`,
   `su`, `passwd` and `sshd`. With userdb that module is systemd's, and our
@@ -485,3 +488,13 @@ The cost is the platform floor (systemd 245, glibc, `systemd` in
 `nsswitch.conf`) and that "service not available" reaches callers as "not
 found". Both are on [the host page](/ssoossh/hosts/nss/). The alternatives
 considered are in [Decisions](/ssoossh/project/decisions/#declined-an-nss-module-of-our-own).
+
+### The RHEL 8 family is the exception
+
+systemd 239 has no userdb, so there is nothing to hand the socket to. There,
+`ssoossh-nss-standalone.service` runs `ssoossh-nss run --listen` and binds
+`/run/systemd/userdb/com.github.mnestor.ssoossh` itself, and the glibc side is
+a separate `libnss_ssoossh` module (github.com/mnestor/ssoossh-libnss). That
+module does run inside callers, setuid ones included, so the "no code of ours
+in setuid callers" reason above does not hold on that family. Everywhere else,
+the systemd 245+ path above is the only one.

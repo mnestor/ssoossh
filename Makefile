@@ -424,7 +424,7 @@ lint: ## golangci-lint over the whole module (merge gate)
 # One invocation per tag set rather than a single combined one: the tags
 # select mutually exclusive views of the tree in places, so a combined run
 # does not typecheck.
-LINT_TAGGED := e2e resilience load hsm softhsm natsintegration ldaplive
+LINT_TAGGED := e2e resilience load hsm softhsm natsintegration ldaplive screens
 
 .PHONY: lint-tagged
 lint-tagged: ## golangci-lint over the build-tagged suites lint(1) cannot see
@@ -733,6 +733,20 @@ makefile-docs-check:
 # eyeball what a release would bundle.
 third-party-licenses: ## Regenerate THIRD-PARTY-LICENSES.md
 	./scripts/gen-third-party-licenses.sh
+
+# The user-docs screenshots, retaken from a seeded local stack. Needs Docker
+# and Chrome, and the ports 8081, 8090, 9000, 2525 and 3389 free; see
+# scripts/screens/README.md. Pass ONLY=a,b to retake some.
+.PHONY: screens screens-check
+screens: ## Retake the user-docs screenshots (needs docker + Chrome)
+	./scripts/screens/run.sh
+
+# The screenshot tools sit behind the `screens` tag, so `make test` and
+# `make lint` never see them; this keeps them building between docs
+# refreshes. No browser or Docker.
+screens-check: ## Vet and unit-test the screenshot tools
+	go vet -tags=screens ./scripts/screens/...
+	go test -count=1 -tags=screens ./scripts/screens/...
 
 ##@ Security
 

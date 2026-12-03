@@ -145,8 +145,8 @@ sequenceDiagram
 3. The signer publishes the signed certificate on `certrequest.signed`.
 4. The listener records the audit row and resolves the request.
 5. The certificate goes to the client over the waiting SSE stream.
-6. The client loads it into the ssh-agent, or writes key files when there is no
-   agent.
+6. The client loads it into the ssh-agent, or, where `fallback_file_agent`
+   allows, writes key files when there is no agent.
 
 The certificate is never stored server-side. Delivery is the only copy; a
 client that misses the window re-requests.
@@ -213,27 +213,33 @@ when did nobody answer" answerable afterwards:
 stateDiagram-v2
     accTitle: The states a certificate request moves through
     accDescr {
-      A request starts as requested. From there it either expires because
-      nobody answered in time, or becomes claimed when the first browser opens
-      its approval page. A claimed request is approved or denied. An approved
-      request becomes issued, or sign_failed if signing did not complete.
-      Issued is the end of the line.
+      A user, PAM or console request starts as pending. Nobody answering in time expires
+      it, and a denial ends it. An approval moves it to signing while the signer
+      works; a signed certificate makes it approved, and a signer refusal or a
+      stranded row makes it failed. A service enrollment goes from pending to
+      enrolled instead, because no signer runs at approval.
     }
-    [*] --> requested
-    requested --> claimed: first browser opens the approval page
-    requested --> expired: nobody answered in time
-    claimed --> approved
-    claimed --> denied
-    approved --> issued
-    approved --> sign_failed
-    issued --> [*]
+    [*] --> pending
+    pending --> expired: nobody answered in time
+    pending --> denied: a human said no
+    pending --> signing: approved (user, PAM, console)
+    pending --> enrolled: approved (service)
+    signing --> approved: certificate signed
+    signing --> failed: signer refused, or swept
+    expired --> [*]
+    denied --> [*]
+    enrolled --> [*]
+    approved --> [*]
+    failed --> [*]
 ```
 
-`cert.claimed` has no actor: the user agent is what tells a person from a link
-scanner. `cert.expired` is a system event, raised when nobody answered within
-the type's budget. `cert.sign_failed` means an approval produced no
-certificate, either because the signer refused or because the stranded sweep
-found the row stuck.
+The first browser to open the approval page sets `claimed_at` and writes a
+`cert.claimed` event; that does not change the status. The event has no actor:
+the user agent is what tells a person from a link scanner. `cert.expired` is a
+system event, raised when nobody answered within the type's budget.
+`cert.sign_failed` is written when an approval produced no certificate, either
+because the signer refused or because the stranded sweep found the row stuck;
+the request's status is then `failed`.
 
 ## Where this is configured
 

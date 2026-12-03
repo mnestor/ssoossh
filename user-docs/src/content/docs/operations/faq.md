@@ -178,8 +178,10 @@ it disabled. When you do turn it on, nothing in a certificate flow ever waits
 on the relay, and the enrollment code is in no message.
 [Email notifications](/ssoossh/operations/email-notifications/).
 
-## Does setting the LDAP block do anything yet?
+## What does the LDAP block do?
 
-Yes. Directory enrichment runs at login, the background sync refreshes
-attributes and groups, and it can auto-disable a user who has left the
-directory. [LDAP enrichment](/ssoossh/operations/ldap/).
+Directory enrichment runs at login, the background sync refreshes attributes
+and groups, and it can auto-disable a user who has left the directory. With
+`nss.enabled` it also stores the directory's POSIX accounts and groups for
+hosts to resolve. [LDAP enrichment](/ssoossh/operations/ldap/) and
+[NSS directory](/ssoossh/operations/nss/).

@@ -102,6 +102,12 @@ jobs:
       - name: golangci-lint (windows, macos)
         run: make lint-cross
 
+      # The docs screenshot tools (scripts/screens) are behind the `screens`
+      # tag, invisible to every step above. Running them needs Docker and a
+      # browser, so CI only keeps them compiling and their unit tests green.
+      - name: screenshot tools
+        run: make screens-check
+
   frontend:
     needs: changes
     if: needs.changes.outputs.image_only != 'true'

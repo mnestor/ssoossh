@@ -113,7 +113,7 @@ replaced, so one approval covers every connection until it expires.
 | --- | --- | --- |
 | `--force` | off | Request a new certificate even if a valid one is already loaded |
 | `--key-type <type>` | `ecdsa` | Key algorithm to generate: `ed25519`, `ecdsa`, or `rsa` |
-| `--key-size <n>` | `384` for ecdsa | Bits for rsa, curve for ecdsa; ignored for ed25519 |
+| `--key-size <n>` | `384` for ecdsa, `3072` for rsa | Bits for rsa (at least 2048), curve for ecdsa (256, 384 or 521); ignored for ed25519 |
 | `--no-pty` | off | Do not request the `permit-pty` extension |
 | `--no-agent-forwarding` | off | Do not request `permit-agent-forwarding` |
 | `--no-port-forwarding` | off | Do not request `permit-port-forwarding` |
@@ -351,6 +351,7 @@ changes no file and reloads nothing.
 | `principals-user` | `AuthorizedPrincipalsCommandUser` is unset or does not exist |
 | `principals` | The command line passes no `%u` |
 | `principals-mapping` | The mapping file exists but will not load |
+| `sshd` | `sshd -T` cannot be run or its output read, so no other sshd check can run |
 | `mapping-access` | The command's account cannot read the mapping file |
 
 The rest are notes or warnings and never fail the run: `TrustedUserCAKeys`

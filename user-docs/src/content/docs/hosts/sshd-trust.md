@@ -294,13 +294,17 @@ ssh-keygen -l -f /etc/ssh/ca.pub
 ## Revocation, and offboarding
 
 There is no revocation machinery, deliberately. ssoossh certificates are
-short-lived -- minutes for an SSH login, seconds for a PAM or console one --
+short-lived: each type's lifetime is capped by `cert_options.<type>.valid_duration`
+on the server (30 seconds by default for user, PAM and console certificates),
 so they expire faster than a revocation list could be distributed to a fleet.
 Expiry does the work.
 
 To offboard someone, disable them in the identity provider. They cannot get a
 new certificate, the one they hold dies on its own, and nothing on any host
-needs touching. That is also the answer for a compromised laptop.
+needs touching. That is also the answer for a compromised laptop. Service
+certificates are the exception: their ceiling is `cert_options.service.valid_duration`
+(8760 hours by default), so expire the enrollment on the server to stop further
+retrievals, and remove the key from any host that must stop now.
 
 If you need to stop a specific host from accepting anything at all, remove its
 `TrustedUserCAKeys` line, or empty the file, and reload `sshd`. That is a host

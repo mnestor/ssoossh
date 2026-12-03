@@ -18,7 +18,7 @@ flowchart TB
       spreads them across two ssoosshd serve api instances. Both instances
       share one PostgreSQL database and both connect to NATS over mutual TLS.
       Two ssoosshd sign instances connect to the same NATS, and both reach the
-      CA key — either an ssh_key in configuration or a PKCS#11 token.
+      CA key, either an ssh_key in configuration or a PKCS#11 token.
     }
     C["Browsers, ssoossh clients, pam_ssoossh"] --> LB["Load balancer"]
     LB --> A1["ssoosshd serve api #1"]
@@ -501,7 +501,8 @@ database, which is what `multi_instance: true` insists on: with it unset under
 instances, people get logged out at random as requests land on instances with
 different keys.
 
-Any 32 bytes or more of secret will do:
+The value is used as given, with no minimum length checked, so use at least 32
+bytes of random secret:
 
 ```bash
 openssl rand -base64 48

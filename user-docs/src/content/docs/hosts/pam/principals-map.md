@@ -32,12 +32,12 @@ A fixed subset of YAML, read without a YAML library -- everything the module
 links is mapped into `sudo`. What is accepted:
 
 ```yaml
-# who may become each account
+# extra principals that may become each account, besides its own name
 alice:              # a local account, at the start of the line
   - alice           # a principal allowed to assume it
   - admin           # indentation is free; "- " marks an item
 bob: [bob, ops]     # a flow sequence on the account's own line
-carol:              # no principals: nobody may become carol
+carol:              # adds nothing: carol is still reached by a certificate named carol
 dave: ~             # null and ~ mean the same as nothing
 ```
 
@@ -63,19 +63,22 @@ loads at all.
 
 | State | Behaviour |
 | --- | --- |
-| The map loads | Authoritative for every account on the host. A certificate passes check 3 when one of its principals is listed under the account being authenticated. An account with no entry is denied, even when a certificate principal happens to equal its name. |
-| No map is configured | The certificate must carry the local account name itself as a principal. |
-| Configured but cannot be loaded | Missing, unreadable or malformed: the module logs a warning and behaves as if no map were configured. The login is not failed. |
+| The account's own name is a certificate principal | Passes check 3, whether or not a map is configured or loaded. |
+| The map loads | Adds the principals listed under the account being authenticated. A certificate passes check 3 when one of its principals is the account name or is listed under that account. |
+| No map is configured, or it cannot be loaded | Only the account name passes. |
 
 Three consequences worth stating plainly:
 
-- **Absence from the file is a decision, not an oversight.** Once a map loads,
-  list every account that should be able to authenticate through ssoossh, not
-  only the ones that need a rename.
-- **A failure to load degrades to the stricter policy.** A mistyped path or a
-  bad edit means exact-name matching, not open access, so it shows up as denied
-  logins rather than as widened access. Grep for the warning if `sudo` starts
-  refusing after a config change.
+- **The map adds principals; it never removes the account's own name.** An
+  account with no entry, or an entry with nothing under it, behaves exactly as
+  it would with no map at all. The map cannot keep an account out. Use the
+  tools that do: whether the account exists, `sudoers(5)`, `pam_access(8)`, and
+  [`cert_options.pam.require`](/ssoossh/reference/config/cert_options/pam/#require),
+  which limits who may approve a PAM request at all.
+- **A failure to load loses only the extra principals.** A mistyped path or a
+  bad edit withdraws the mapped identities and leaves the account-name rule in
+  place. It cannot open access that the file did not grant. Grep for the warning
+  if a mapped person is refused after a config change.
 - **That is also why the parser is strict.** A file that parses one way here
   and another way elsewhere would change policy silently.
 
@@ -85,26 +88,22 @@ Three consequences worth stating plainly:
 flowchart TD
     accTitle: How pam_ssoossh decides check 3, the principal check
     accDescr {
-      If no principals map is configured, the question is simply whether the
-      local account name is itself one of the certificate’s principals — yes
-      passes on to check 4, no denies with PAM_AUTH_ERR. If a map is
-      configured but failed to load, a warning is logged and the same fallback
-      question is asked. If a map is configured and loaded, the account must
-      have an entry in it, and one of the certificate’s principals must be
-      listed under that entry; a missing entry or an unlisted principal
-      denies.
+      The local account name is checked first: if it is one of the certificate's
+      principals, the check passes to check 4. Otherwise, if a principals map
+      is configured and loads, the certificate passes when one of its
+      principals is listed under the account's entry. A map that is missing or
+      fails to load is a warning, and the check then rests on the account name
+      alone. Failing both denies with PAM_AUTH_ERR.
     }
-    A["Check 3: principal"] --> B{"principals-map configured?"}
-    B -- no --> C{"Is the local account name itself a principal?"}
-    B -- "yes, but it did not load" --> W["Log a warning"]
-    W --> C
-    B -- "yes, loaded" --> D{"Does the account have an entry?"}
-    D -- no --> F["Deny: PAM_AUTH_ERR"]
-    D -- yes --> E{"Is one of the certificate's principals listed under it?"}
-    E -- yes --> P["Pass, on to check 4"]
+    A["Check 3: principal"] --> C{"Is the local account name one of the certificate's principals?"}
+    C -- yes --> P["Pass, on to check 4"]
+    C -- no --> B{"principals-map configured and loaded?"}
+    B -- "configured, did not load" --> W["Log a warning"]
+    W --> F["Deny: PAM_AUTH_ERR"]
+    B -- no --> F
+    B -- yes --> E{"Is one of the certificate's principals listed under the account's entry?"}
+    E -- yes --> P
     E -- no --> F
-    C -- yes --> P
-    C -- no --> F
 ```
 
 ## Examples
@@ -117,7 +116,7 @@ people share an operations account:
 alice:  [alice]
 bob:    [bob]
 deploy: [alice, bob]
-root:              # nobody becomes root through ssoossh
+root:              # adds nothing: root is reached only by a certificate named root
 ```
 
 ### A shared deploy account
@@ -131,23 +130,19 @@ audit trail names which one did. There is no shared secret to rotate when one
 of them leaves; removing them from the identity provider or from this line is
 the whole change.
 
-### root with no principals
-
-```yaml
-root:
-```
-
-An entry with no principals is a deliberate no. Leaving `root` out of the file
-entirely means the same thing, once the map loads -- but writing the empty entry
-says it on purpose, which is worth more the next time somebody reads the file.
-
-To allow exactly one person:
+### root with an extra principal
 
 ```yaml
 root: [alice]
 ```
 
-Only root on this host can edit that, which is the point.
+This lets a certificate whose principal is `alice` become root, and it does
+not stop a certificate whose principal is `root` from doing so. An account name
+is always accepted, so an empty `root:` entry does not keep root out. To keep
+root out of ssoossh, leave the module off the `su` and `sudo` stacks that reach
+root, limit who may approve requests with
+[`cert_options.pam.require`](/ssoossh/reference/config/cert_options/pam/#require),
+or use `sudoers(5)` and `pam_access(8)`.
 
 ### An su target account rule
 
@@ -155,14 +150,13 @@ Only root on this host can edit that, which is the point.
 matters is the target's:
 
 ```yaml
-# alice may `su - deploy`; nobody may `su - root`.
+# alice may `su - deploy`.
 deploy: [alice]
-root:
 ```
 
-The caller's own entry is irrelevant to an `su`. If `alice` should also be able
-to `sudo` as herself on this host, she still needs `alice: [alice]` -- the map
-is authoritative for every account once it loads.
+The caller's own entry is irrelevant to an `su`. The entry only adds: a
+certificate whose principal is `deploy` still passes for `deploy`, with or
+without this line, and `alice` gets an extra route in without losing any.
 
 ## Deploying the file
 
@@ -173,8 +167,8 @@ is authoritative for every account once it loads.
 - It is read and validated on every attempt, so an edit takes effect on the
   next login. Nothing needs restarting.
 - Push it with configuration management like any other root-owned policy file,
-  and template the per-host part -- who may become `root` on `db07` is not the
-  same list as on `web01`.
+  and template the per-host part -- the extra principals for `root` on `db07` are
+  not the same list as on `web01`.
 - Check it after every push. A file the module cannot read or parse is not a
   denial: it falls back to requiring the certificate to carry the local account
   name, so the host keeps authenticating while every mapping in the file is

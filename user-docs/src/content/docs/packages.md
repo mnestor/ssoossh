@@ -71,6 +71,9 @@ leaves the cache in `/var/lib/ssoossh-nss`.
 The rpm names the library by its soname rather than a package, because it
 resolves to `systemd-libs` on EL and Fedora and to `systemd` on openSUSE. No
 `.apk` is built: musl cannot load NSS modules and Alpine has no systemd.
+The `systemd >= 245` dependency also keeps the package off RHEL 8 and its
+rebuilds, which ship systemd 239. For those hosts see
+[Platform floor](/ssoossh/hosts/nss/#platform-floor).
 
 `ssoossh-nss-selinux` is a noarch rpm carrying the compiled policy module and
 its source. It depends on `policycoreutils` and
@@ -84,7 +87,7 @@ The repository serves EL 8, 9 and 10. Install the release package, which
 writes the `.repo` file and installs the signing key:
 
 ```bash
-sudo rpm -i https://packages.mikenestor.org/ssoossh/yum/pool/ssoossh-release_1.4.0_noarch.rpm
+sudo rpm -i https://packages.mikenestor.org/ssoossh/yum/pool/ssoossh-release_1.8.0_noarch.rpm
 sudo dnf install ssoossh-client
 ```
 
@@ -111,8 +114,8 @@ by metadata nobody signed.
 ## Debian and Ubuntu
 
 ```bash
-curl -fsSLO https://packages.mikenestor.org/ssoossh/apt/pool/main/all/ssoossh-release_1.4.0_all.deb
-sudo dpkg -i ssoossh-release_1.4.0_all.deb
+curl -fsSLO https://packages.mikenestor.org/ssoossh/apt/pool/main/all/ssoossh-release_1.8.0_all.deb
+sudo dpkg -i ssoossh-release_1.8.0_all.deb
 sudo apt update && sudo apt install ssoossh-client
 ```
 
@@ -188,7 +191,7 @@ verifies them against a public half you install first:
 
 ```bash
 sudo cp ssoossh.rsa.pub /etc/apk/keys/
-sudo apk add ./ssoossh-server_1.4.0_linux_amd64.apk
+sudo apk add ./ssoossh-server_1.8.0_linux_amd64.apk
 ```
 
 `ssoossh.rsa.pub` is published with each release. The file name matters: apk

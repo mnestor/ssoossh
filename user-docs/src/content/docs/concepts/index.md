@@ -22,7 +22,8 @@ to end.
   `ssh_config` as a `ProxyCommand` or a `Match exec`, or run by hand. It talks
   to the server over HTTPS and waits for issuance over a server-sent-events
   stream. It manages its own keypair and loads the result into your ssh-agent,
-  or writes key files when no agent is available.
+  or, where `fallback_file_agent` allows, writes key files when no agent is
+  available.
 - **`pam_ssoossh`** -- a PAM module in the `auth` management group. It
   generates an ephemeral keypair, requests a certificate, validates it, and
   discards everything. It backs `sudo`, `su`, a password-less `sshd` stack,
@@ -72,7 +73,7 @@ the hardware.
 | --- | --- | --- |
 | **User** | interactive SSH | shipped end to end |
 | **PAM** | `sudo`/`su` via `pam_ssoossh` | shipped end to end |
-| **Console** | interactive login at a machine with no browser, approved by a typed code | server and web UI shipped; `pam_ssoossh` implements console mode, but has been run only against a stub of these endpoints, never the real ones |
+| **Console** | interactive login at a machine with no browser, approved by a typed code | server and web UI shipped; the server's console e2e test drives the endpoints with a harness that plays the module's part, so the `pam_ssoossh` console mode itself is not exercised by this repository's tests |
 | **Service** | non-interactive: enroll once, retrieve unattended, every retrieval logged | shipped end to end |
 
 The status vocabulary used across this site:
