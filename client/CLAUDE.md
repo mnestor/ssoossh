@@ -16,14 +16,6 @@
 
 ## CLI surface
 
-```
-ssoossh ssh login | logout | proxycommand | inspect | config
-ssoossh host principals | mapping (list | add | remove)
-ssoossh service enroll | retrieve
-ssoossh ca
-ssoossh version
-```
-
 - `ssh proxycommand` — ensures a valid cert, then relays TCP; requires an
   agent (`ssh` won't re-read changed key files, so `Match exec` + `ssh login`
   is the only mode where key files on disk work without an agent)

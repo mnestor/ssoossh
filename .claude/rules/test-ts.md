@@ -1,6 +1,6 @@
 ---
 paths: 
-  - **/*test.ts
+  - "**/*test.ts"
 ---
  
 # Test Writing Standards

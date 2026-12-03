@@ -1,6 +1,6 @@
 ---
 paths: 
-  - **/*test.go
+  - "**/*test.go"
 ---
  
 # Test Writing Standards

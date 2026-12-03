@@ -1,6 +1,6 @@
 ---
 paths: 
-  - **/*.go
+  - "**/*.go"
 ---
 
 Always run `go` commands from the root project 
