@@ -52,6 +52,18 @@ func newTestCAKeyRegistry(t *testing.T, ttl time.Duration) *CAKeyRegistry {
 	return reg
 }
 
+// newTestCAKeyRegistryPair returns two registries on one database: the
+// first writes keys that live for an hour, the second keys that expired an
+// hour ago. A short real TTL raced the database instead: on a slow runner
+// the insert alone outlasted it, and a key meant to be live was already
+// expired (#303).
+func newTestCAKeyRegistryPair(t *testing.T) (live, expired *CAKeyRegistry) {
+	t.Helper()
+
+	live = newTestCAKeyRegistry(t, time.Hour)
+	return live, NewCAKeyRegistry(live.db, -time.Hour)
+}
+
 func TestCAKeyRegistry_Upsert_ShouldInsertNewKey(t *testing.T) {
 	t.Parallel()
 
@@ -204,39 +216,35 @@ func TestCAKeyRegistry_ActiveKeys_ShouldExcludeExpiredKeys(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	ttl := 100 * time.Millisecond
-	reg := newTestCAKeyRegistry(t, ttl)
+	reg, expired := newTestCAKeyRegistryPair(t)
 
-	pubKey := generateTestPublicKey(t)
 	ann := certmsg.CAKeyAnnounce{
-		PublicKey:   pubKey,
+		PublicKey:   generateTestPublicKey(t),
 		AnnouncedAt: time.Now(),
 	}
 
-	err := reg.Upsert(ctx, ann)
-	if err != nil {
+	if err := reg.Upsert(ctx, ann); err != nil {
 		t.Fatalf("unexpected error from Upsert: %v", err)
 	}
 
-	// Should be active now
 	keys, err := reg.ActiveKeys(ctx)
 	if err != nil {
 		t.Fatalf("unexpected error from ActiveKeys: %v", err)
 	}
-
 	if len(keys) != 1 {
 		t.Errorf("expected 1 active key, got %d", len(keys))
 	}
 
-	// Wait for expiry
-	time.Sleep(150 * time.Millisecond)
+	// Re-announcing through the expired registry moves the same row's
+	// expiry into the past.
+	if err := expired.Upsert(ctx, ann); err != nil {
+		t.Fatalf("unexpected error from expiring Upsert: %v", err)
+	}
 
-	// Should be excluded now
 	keys, err = reg.ActiveKeys(ctx)
 	if err != nil {
 		t.Fatalf("unexpected error from ActiveKeys after expiry: %v", err)
 	}
-
 	if len(keys) != 0 {
 		t.Errorf("expected 0 active keys after expiry, got %d", len(keys))
 	}
@@ -246,51 +254,33 @@ func TestCAKeyRegistry_DeleteExpired_ShouldRemoveOnlyExpiredKeys(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	ttl := 100 * time.Millisecond
-	reg := newTestCAKeyRegistry(t, ttl)
+	reg, expired := newTestCAKeyRegistryPair(t)
 
-	pubKey1 := generateTestPublicKey(t)
-	ann1 := certmsg.CAKeyAnnounce{
-		PublicKey:   pubKey1,
+	if err := expired.Upsert(ctx, certmsg.CAKeyAnnounce{
+		PublicKey:   generateTestPublicKey(t),
 		AnnouncedAt: time.Now(),
+	}); err != nil {
+		t.Fatalf("unexpected error from expired Upsert: %v", err)
 	}
-
-	err := reg.Upsert(ctx, ann1)
-	if err != nil {
-		t.Fatalf("unexpected error from first Upsert: %v", err)
-	}
-
-	// Wait for the first key to expire
-	time.Sleep(150 * time.Millisecond)
-
-	// Add a new key that won't expire
-	pubKey2 := generateTestPublicKey(t)
-	ann2 := certmsg.CAKeyAnnounce{
-		PublicKey:   pubKey2,
+	if err := reg.Upsert(ctx, certmsg.CAKeyAnnounce{
+		PublicKey:   generateTestPublicKey(t),
 		AnnouncedAt: time.Now(),
+	}); err != nil {
+		t.Fatalf("unexpected error from live Upsert: %v", err)
 	}
 
-	err = reg.Upsert(ctx, ann2)
-	if err != nil {
-		t.Fatalf("unexpected error from second Upsert: %v", err)
-	}
-
-	// Delete expired
 	deleted, err := reg.DeleteExpired(ctx)
 	if err != nil {
 		t.Fatalf("unexpected error from DeleteExpired: %v", err)
 	}
-
 	if deleted != 1 {
 		t.Errorf("expected 1 deleted key, got %d", deleted)
 	}
 
-	// Verify only 1 key remains
 	keys, err := reg.ActiveKeys(ctx)
 	if err != nil {
 		t.Fatalf("unexpected error from ActiveKeys: %v", err)
 	}
-
 	if len(keys) != 1 {
 		t.Errorf("expected 1 key remaining, got %d", len(keys))
 	}

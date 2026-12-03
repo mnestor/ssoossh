@@ -25,6 +25,7 @@ import (
 )
 
 func TestServeShouldAnswerSeveralCallsWhenTheyShareAConnection(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 	f := start(t, nil, nil)
 	c := f.dial(t)
@@ -60,6 +61,7 @@ func TestServeShouldAnswerSeveralCallsWhenTheyShareAConnection(t *testing.T) {
 }
 
 func TestServeShouldMarkTheRecordIncompleteWhenThePeerIsNotRoot(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("the real peer is root here")
@@ -91,6 +93,7 @@ func TestServeShouldSendPrivilegedDataWhenThePeerIsRoot(t *testing.T) {
 }
 
 func TestServeShouldCloseTheConnection(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 
 	// slowTimers keeps every timer out of the way of a case that writes
@@ -160,6 +163,7 @@ func write(t *testing.T, conn net.Conn, b []byte) {
 }
 
 func TestServeShouldAnswerServiceNotAvailableWhenUpstreamIsSlow(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 	f := start(t, nil, nil)
 	release := f.nss.blockCalls()
@@ -180,6 +184,7 @@ func TestServeShouldAnswerServiceNotAvailableWhenUpstreamIsSlow(t *testing.T) {
 }
 
 func TestServeShouldAnswerACallInFlightWhenShutdownBegins(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 	f := start(t, nil, func(c *config.Config) { c.SocketAnswerDeadline = 2 * time.Second })
 	release := f.nss.blockCalls()
@@ -211,6 +216,7 @@ func TestServeShouldAnswerACallInFlightWhenShutdownBegins(t *testing.T) {
 }
 
 func TestServeShouldRefuseAtOnceWhenTheUpstreamCapIsFull(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 	f := start(t, nil, func(c *config.Config) { c.SocketAnswerDeadline = 2 * time.Second; c.LoginRefreshTimeout = time.Second })
 	release := f.nss.blockCalls()
@@ -283,6 +289,7 @@ func TestServeShouldRefreshForSSHDWhenItsCgroupIsSSHDService(t *testing.T) {
 }
 
 func TestServeShouldDebounceRefreshUserWhenItRepeats(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 	f := start(t, nil, nil)
 	c := f.dial(t)
@@ -325,6 +332,7 @@ func TestServeShouldCloseWhenPeerCredentialsFail(t *testing.T) {
 }
 
 func TestServeShouldCloseWhenTheReplyCannotBeWritten(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 	f := start(t, nil, nil)
 	conn, err := net.Dial("unix", f.socket)
@@ -629,6 +637,7 @@ func TestConnSlots(t *testing.T) {
 }
 
 func TestServeShouldCloseAConnectionWhenItsIdleTimeoutIsSpent(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 	// A read timeout far longer than the gaps between calls, so only the
 	// idle budget can end the connection: with the fixture's 100ms one, a
@@ -665,6 +674,7 @@ func TestServeShouldCloseAConnectionWhenItsIdleTimeoutIsSpent(t *testing.T) {
 }
 
 func TestServeShouldNotCutACallInFlightWhenItOutlastsTheIdleTimeout(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 
 	tests := []struct {

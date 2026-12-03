@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -219,6 +220,7 @@ func (h *host) startDaemon(t *testing.T, args ...string) {
 }
 
 func TestDaemonEndToEnd(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 	srv, pin := fakeDirectory(t)
 	h := newHost(t, srv.URL, pin, "")
@@ -307,6 +309,7 @@ func TestDaemonEndToEnd(t *testing.T) {
 }
 
 func TestDaemonShouldServeFromTheBareCommandWhenNoSubcommandIsGiven(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 	srv, pin := fakeDirectory(t)
 	h := newHost(t, srv.URL, pin, "cache_mode: memory\n")
@@ -471,6 +474,7 @@ func TestDefaultEnvironmentShouldNameTheRealHostWhenUsedInProduction(t *testing.
 }
 
 func TestStatusShouldShowTheLastErrorWhenTheServerIsUnreachable(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 	h := newHost(t, "https://127.0.0.1:1", "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=", "reconnection_retries: 0\ncache_mode: memory\n")
 	h.startDaemon(t, "run", "--listen", h.socket)
@@ -552,5 +556,17 @@ func TestCommandShouldExposeTheRealTreeWhenAskedForManPages(t *testing.T) {
 				t.Fatalf("%v has no --%s", tt.path, tt.flag)
 			}
 		})
+	}
+}
+
+// requirePeerCredentials skips a test that runs the daemon with its default
+// server.ProcInspector where SO_PEERCRED does not exist. Off Linux the daemon
+// closes every userdb connection whose peer it cannot read, so the lookup
+// would fail on that instead of on what the test checks. ssoossh-nss ships
+// only on Linux, where these tests all run.
+func requirePeerCredentials(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS != "linux" {
+		t.Skip("needs SO_PEERCRED, which server.ProcInspector implements only on Linux")
 	}
 }
