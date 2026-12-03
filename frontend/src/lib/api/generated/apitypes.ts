@@ -148,7 +148,9 @@ export interface RequestedOptions {
 	 */
 	extensions?: string[];
 	/**
-	 * ForceCommand is the SSH "force-command" critical option request.
+	 * ForceCommand is the SSH "force-command" critical option request. Only a
+	 * service enrollment may carry one; it is granted exactly as sent or the
+	 * request is denied, and any other type refuses it with 400.
 	 */
 	force_command?: string;
 	/**

@@ -417,3 +417,63 @@ func TestSSH_ServiceShouldProduceACertificateSshdAcceptsWithNoAgent(t *testing.T
 		t.Errorf("got ssh output %q, want it to contain the echoed marker", output)
 	}
 }
+
+// e2eForceCommand prints a marker the forced-command test looks for, with
+// quotes that must survive the client, the server and the signer intact.
+const e2eForceCommand = `echo "ssoossh-forced"`
+
+// The command given to `service enroll` is the one every certificate of the
+// enrollment carries, exactly as typed.
+func TestService_ShouldCarryTheForceCommandIntoTheCertificate(t *testing.T) {
+	f := newServiceFixture(t)
+	keyPath := filepath.Join(t.TempDir(), "svckey")
+
+	code, _ := f.enroll(t, keyPath, "--force-command", e2eForceCommand)
+
+	res := harness.RunClient(t, f.Bin, harness.ClientOptions{
+		Args: []string{"service", "retrieve", "--code", code, "--key", keyPath, "--server", f.Server.BaseURL},
+	})
+	if res.ExitCode != 0 {
+		t.Fatalf("service retrieve failed with exit %d\nstderr:\n%s", res.ExitCode, res.Stderr)
+	}
+	if got := readCertificate(t, keyPath).CriticalOptions["force-command"]; got != e2eForceCommand {
+		t.Errorf("got force-command %q, want %q", got, e2eForceCommand)
+	}
+}
+
+// The tier 3 proof: sshd runs the certificate's command, not the one the
+// connecting client asked for.
+func TestSSH_ServiceShouldRunOnlyTheForcedCommand(t *testing.T) {
+	idp := harness.NewIdentityProvider(t)
+	srv := harness.StartServer(t, idp, harness.ServerOptions{
+		ServiceAccountsField: serviceAccountClaim,
+	})
+	_, bin := harness.Binaries(t)
+	sshd := harness.StartSSHD(t, srv.CAPublicKey)
+
+	f := &serviceFixture{Server: srv, Bin: bin, Account: sshd.Principal}
+	keyPath := filepath.Join(t.TempDir(), "svckey")
+
+	code, _ := f.enroll(t, keyPath, "--force-command", e2eForceCommand)
+
+	res := harness.RunClient(t, f.Bin, harness.ClientOptions{
+		Args: []string{"service", "retrieve", "--code", code, "--key", keyPath, "--server", f.Server.BaseURL},
+	})
+	if res.ExitCode != 0 {
+		t.Fatalf("service retrieve failed with exit %d\nstderr:\n%s", res.ExitCode, res.Stderr)
+	}
+
+	output, err := harness.RunSSHWith(t, sshd, "", []string{
+		"IdentityFile " + keyPath,
+		"IdentitiesOnly yes",
+	}, "echo ssoossh-not-forced")
+	if err != nil {
+		t.Fatalf("ssh with a forced-command certificate failed: %v\noutput:\n%s", err, output)
+	}
+	if !strings.Contains(output, "ssoossh-forced") {
+		t.Errorf("got ssh output %q, want the forced command's marker", output)
+	}
+	if strings.Contains(output, "ssoossh-not-forced") {
+		t.Errorf("got ssh output %q: the client's own command ran", output)
+	}
+}
