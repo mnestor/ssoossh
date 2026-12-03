@@ -192,7 +192,11 @@ admin:
 
 Because authorization is evaluated from the session identity, the session
 lifetime is the revocation window: removing someone from an admin group in the
-identity provider takes effect at their next login.
+identity provider takes effect at their next login. With
+[`ldap.authoritative_role_groups`](/ssoossh/reference/config/ldap/#authoritative_role_groups)
+on, a directory-linked user's role groups also have to appear in the latest
+directory read, so a sync can take a role away before the next login. The
+directory never grants a role.
 
 ## Email notifications
 

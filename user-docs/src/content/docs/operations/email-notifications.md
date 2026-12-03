@@ -222,9 +222,10 @@ within its final week, then daily until it expires. A 30-day lead sends at 30,
 sends the daily ones alone. Each send is claimed in the database, so a
 multi-instance deployment sends each one once. Shortening the lead means a
 code now past the new window gets nothing until it re-enters it; lengthening
-it picks codes up at the next sweep. The sweep runs hourly (a lead shorter
-than a day sweeps at a fraction of it), and skips codes that have already
-expired -- a reminder that something expired yesterday helps nobody, and the
+it picks codes up at the next sweep. The sweep runs hourly by default (the
+daily cadence divided by 24; a lead shorter than a day sweeps at its lead divided
+by 24, and never more often than every 15 minutes), and skips codes that have
+already expired -- a reminder that something expired yesterday helps nobody, and the
 aftermath has its own notification.
 
 [`mail.expired_attempt_window`](/ssoossh/reference/config/mail/#expired_attempt_window)
@@ -360,7 +361,7 @@ message.
 
 ## Notification kinds
 
-Sixteen kinds. Every one ships three templates, named
+Nineteen kinds. Every one ships three templates, named
 `<kind>.subject.tmpl`, `<kind>.txt.tmpl` and `<kind>.html.tmpl`.
 
 | Kind | Trigger | Recipients | Default |
@@ -374,6 +375,8 @@ Sixteen kinds. Every one ships three templates, named
 | `pam_certificate_issued` | a certificate is signed for a local `sudo` or `su` on your behalf | the person the certificate is for | off |
 | `console_certificate_issued` | a certificate is signed for a console login you approved with a typed code | the person who approved | off |
 | `admin_auto_disabled` | the directory sync disables an account whose most recent login held the admin role | the admin whose account was disabled | always sent |
+| `userinfo_paused` | the server stops calling the identity provider's UserInfo endpoint after 10 failed calls in a row | every admin | always sent |
+| `userinfo_resumed` | a retry of the UserInfo endpoint succeeds after a pause | every admin | always sent |
 | `nss_key_expiring` | an NSS fleet key is close to expiring: weekly inside the reminder window, then daily over the final week | the key's notification address | always sent |
 | `nss_key_rotation_cleanup` | after `mail.rotation_quiet_period`, daily while any host still presents a rotated key's previous secret and its grace lasts | the key's notification address | always sent |
 | `nss_key_expired_attempt` | a host presents an expired fleet key, at most once per `mail.expired_attempt_window` | the key's notification address | always sent |
@@ -1098,6 +1101,8 @@ somewhere of your own and point `mail.template_dir` there.
 That is a code change rather than a configuration one: a `Kind` constant, a
 payload struct, a registry `Definition`, and three templates, after which the
 preferences page, the reference table, and delivery all follow from the
-registry. The steps are documented for developers in
-[Adding a notification kind](#adding-a-notification-kind)
-in the repository.
+registry. The kinds are declared in `server/notify` (the `Kind` constants and
+the registry in `notify.go`, payload structs in `payloads.go`), and the
+templates in `server/resources/mail/`. The reference table on this page
+is generated from that registry: run `go test ./server/notify/ -update` after a
+change, and the test fails until the table matches.

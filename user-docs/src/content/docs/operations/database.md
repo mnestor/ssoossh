@@ -118,7 +118,11 @@ migrate, not after.
 | `user_ldap` | the directory anchor for a user: DN, attributes, `last_seen_at`, `first_missing_at` (the auto-disable window), and the consecutive-miss counter |
 | `ldap_sync_runs` | one row per LDAP sync pass, scheduled or manual: when it ran, what triggered it, who pressed the button, which instance ran it, its counts and any error |
 | `notification_preferences` | each user's choice per notification kind, where they changed one from its default |
-| Audit events | the bounded cache behind the web UI's history views |
+| `audit_events` | the bounded cache behind the web UI's history views |
+| `identity_echo_codes` | the one-time codes behind identity echo, the admin re-authentication that inspects claims |
+| `oidc_userinfo_health` | one row: the failure count and pause state of the OIDC UserInfo endpoint, shared by every instance. Never a token or a claim |
+| `posix_users`, `posix_groups`, `posix_group_members` | the NSS directory that host lookups answer from: accounts, groups and membership, with their history |
+| `nss_keys`, `nss_key_usage`, `nss_alerts`, `nss_collisions`, `nss_audit_refs` | fleet keys (a SHA-256 of each secret, never the secret), their daily usage counts, alerts, and the uid or name collisions withheld from every host |
 | Sessions | the web session store |
 | `server_secrets` | the generated session cookie key, when `http.cookie_key` is unset |
 | CA signer keys | the registry of CA public keys signers have announced, which `GET /api/ca` serves |
@@ -143,18 +147,26 @@ placed in an audit payload, and never put in an email.
 
 ## Retention
 
-Only the audit table is pruned, and only in the database:
+Three kinds of row are pruned, each by its own setting:
 
-```yaml
-audit:
-  retention: 1440h        # 60 days; zero disables age pruning
-  max_rows: 1000000       # safety valve behind retention; zero disables it
-  sweep_interval: 1h
-```
+- Audit events, by `audit.retention` and `audit.max_rows`:
 
-That window bounds the web UI's history, not the deployment's, because the
-shipped audit log is the archive. See
-[Audit log](/ssoossh/operations/audit-log/).
+  ```yaml
+  audit:
+    retention: 1440h        # 60 days; zero disables age pruning
+    max_rows: 1000000       # safety valve behind retention; zero disables it
+    sweep_interval: 1h
+  ```
+
+  That window bounds the web UI's history, not the deployment's, because the
+  shipped audit log is the archive. See
+  [Audit log](/ssoossh/operations/audit-log/).
+- NSS fleet key usage, by
+  [`nss.usage_retention`](/ssoossh/reference/config/nss/#usage_retention)
+  (default `2160h`, 90 days). Zero keeps every row.
+- Deleted NSS accounts and groups (tombstones), purged once they are older than
+  [`nss.tombstone_retention`](/ssoossh/reference/config/nss/#tombstone_retention)
+  (default `2160h`).
 
 Nothing else has a retention setting. Certificate requests, decisions,
 certificate metadata, enrollments and the retrieval log accumulate; a stranded

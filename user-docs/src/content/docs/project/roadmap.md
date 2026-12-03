@@ -49,9 +49,12 @@ becomes the reference. For what exists today, see
 - **Push approval to a registered device**, deferred rather than rejected:
   request creation is unauthenticated, so an opt-in, per-target-user rate
   limit has to come first.
-- **Host certificates**, only if a secure host-verification mechanism
-  (something like an ACME challenge) makes hostname claims provable --
-  see [Decisions](/ssoossh/project/decisions/).
+
+## Declined, not queued
+
+- **Host certificates.** Declined; see [Decisions](/ssoossh/project/decisions/).
+  The only thing that would reopen it is a real host-verification mechanism
+  (something like an ACME challenge). It is not on the path to anything here.
 
 ## Outstanding designs
 
@@ -61,7 +64,7 @@ site becomes the record.
 
 | Design | What it covers |
 | --- | --- |
-| [source-address-restrictions.md](https://github.com/mnestor/ssoossh/blob/main/docs/proposals/source-address-restrictions.md) | Approver-chosen source-address pinning and a retrieval allowlist |
+| [source-address-restrictions.md](https://github.com/mnestor/ssoossh/blob/main/docs/proposals/source-address-restrictions.md) | Approver-chosen source-address pinning and a retrieval lock. Shipped, except step 7: retiring `pin_source_address` |
 | [service-retrieval-anomaly-policy.md](https://github.com/mnestor/ssoossh/blob/main/docs/proposals/service-retrieval-anomaly-policy.md) | Alerting and locking an enrollment code redeemed from too many source networks |
 | [config-coordination.md](https://github.com/mnestor/ssoossh/blob/main/docs/proposals/config-coordination.md) | Detecting and reporting configuration divergence between instances |
 | [gui-client-approval-flow.md](https://github.com/mnestor/ssoossh/blob/main/docs/proposals/gui-client-approval-flow.md) | Approving for a GUI SSH client, which has no terminal to print the URL to. Section 6, the approval-URL claim, has shipped; sections 1-5 have not |

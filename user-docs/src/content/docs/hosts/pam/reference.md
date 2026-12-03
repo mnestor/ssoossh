@@ -129,11 +129,10 @@ Optional in the module, needed in practice. Maps a local account to the
 certificate principals allowed to assume it -- see
 [the principals map](/ssoossh/hosts/pam/principals-map/).
 
-A map that is configured but fails to load logs a warning and falls back to
-requiring the certificate to carry the exact account name; it does not fail the
-login, so a mistyped path degrades to the stricter default rather than locking
-every account out of the host. A map that loads is authoritative: an account
-with no entry in it is denied.
+A map that is configured but fails to load logs a warning and leaves only the
+exact account name in force; it does not fail the login. The map only adds
+principals: the account's own name always passes, whether or not a map loads,
+so an account with no entry, or an empty one, is not denied by the map.
 
 ### `skew-tolerance=DURATION`
 
@@ -218,8 +217,9 @@ every failure produces `PAM_AUTH_ERR` and logs its reason at `LOG_ERR`.
    this attempt. Without it, checks 1, 3 and 4 passing together would accept
    any CA-signed certificate carrying the right principal, including one issued
    to somebody else's keypair.
-3. **Principal** -- the certificate's principals authorise this local account,
-   through the principals map when one is loaded, and by exact name otherwise.
+3. **Principal** -- the certificate's principals authorise this local account:
+   by exact match on the account name, or through the principals map when one
+   is loaded.
 4. **Validity window** -- now is within `[valid_after, valid_before]` plus or
    minus `skew-tolerance`.
 
@@ -234,9 +234,9 @@ supports, so only the CA side is ever constrained by
 | `PAM_SUCCESS` | The certificate passed all four checks. |
 | `PAM_USER_UNKNOWN` | `pam_get_user` failed, or `server` is not configured. |
 | `PAM_NO_MODULE_DATA` | The argument vector could not be read, an argument is malformed or too long, or the trusted CA file is missing or holds no usable key. |
-| `PAM_AUTH_ERR` | The request resolved and the answer was no: denied, expired, the server could not issue, the certificate did not parse, or a check failed. Also a timeout. |
+| `PAM_AUTH_ERR` | The request resolved and the answer was no: denied, expired, or failed (the server could not issue the certificate); an outcome the module does not recognise; approved with no certificate delivered; the certificate did not parse or a check failed. Also a timeout. |
 | `PAM_IGNORE` | The person pressed Ctrl-C at the approval prompt, or [`ssh-only`](#ssh-only) is set and the session did not arrive over SSH. The module contributes nothing and the stack continues to whatever follows it. |
-| `PAM_AUTHINFO_UNAVAIL` | `ssoosshd` could not be reached, or answered with something that was not an answer. This lets a `sufficient` stack fall through, so an ssoossh outage does not become a `sudo` outage on every host. A server that answered and said no is `PAM_AUTH_ERR` instead. |
+| `PAM_AUTHINFO_UNAVAIL` | `ssoosshd` could not be reached, answered with an HTTP error, returned an error response in place of a result, or answered with something that was not an answer. This lets a `sufficient` stack fall through, so an ssoossh outage does not become a `sudo` outage on every host. A denial or an expiry is `PAM_AUTH_ERR` instead. |
 | `PAM_ABORT` | The keypair or the HTTP client could not be constructed. |
 
 ## PAM items

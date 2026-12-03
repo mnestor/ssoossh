@@ -55,14 +55,18 @@ you are not sure what exists.
 
 | Path | Contents |
 | --- | --- |
-| `/cmd/` | binary entrypoints (`ssoossh` client, `ssoosshd` server) |
+| `/cmd/` | binary entrypoints (`ssoossh` client, `ssoosshd` server, `ssoossh-nss` on Linux) |
 | `/client/` | SSH client code (Go) |
 | `/server/` | server code (Go) |
+| `/nssd/` | `ssoossh-nss`, the host-side systemd userdb daemon (Go); imports only `/internal` |
 | `/internal/` | shared code (Go) |
 | `/frontend/` | web UI (SvelteKit, TypeScript) |
 | `/docs/` | design proposals, developer notes, and generated artifacts (man pages, `openapi.yaml`, `wire-contract.json`) |
 | `/user-docs/` | this documentation site (Astro Starlight) |
-| `/test/` | end-to-end test harness |
+| `/test/` | e2e, load, migration, packaging and Postgres suites, plus shared test helpers |
+| `/deploy/` | systemd units, docker-compose, the HSM simulator, macOS deployment files |
+| `/packaging/` | packaging that goreleaser has no pipe for |
+| `/scripts/` | build, check and release helpers |
 
 ## Branch naming and commits
 
@@ -358,7 +362,7 @@ typecheck, and semgrep scan.
 | `e2e` | yes | Three tiers plus the multi-signer job. SQLite, except that tier 1 runs both backends, the multi-signer job runs against a Postgres service, and the weekly extended run covers both |
 | `client-matrix` | yes | macOS and Windows client and agent tests |
 | `resilience` | yes | Resilience, migration parity, frontend tests, and the axe sweep over both the app and this site. The load job is weekly, not per-PR |
-| `hsm` | when it runs | The HSM key source against a real SoftHSM2 token. Unlike the others it filters in `on:` rather than in a `changes` job, so on an unrelated PR it does not start at all rather than reporting as skipped |
+| `hsm` | when it runs | The HSM key source against a real SoftHSM2 token. It starts on every PR, and a `changes` job skips the SoftHSM work unless the signer, config, bootstrap, or `go.mod` changed |
 | `security` | partly | semgrep blocks; govulncheck and pnpm audit report to a PR comment |
 | `docs-site` | no | Builds and deploys this site on a push to `main`. Skipped while the repository is private |
 

@@ -39,7 +39,7 @@ host. A server that reads its key from config does not need it; see
 | --- | --- |
 | the binary | `/usr/sbin/ssoosshd` |
 | the annotated config sample | `/etc/ssoossh/ssoosshd.yaml` |
-| man pages | `ssoosshd(8)` and one page per subcommand (`ssoosshd-serve(8)`, `ssoosshd-serve-api(8)`, `ssoosshd-serve-full(8)`, `ssoosshd-sign(8)`, `ssoosshd-config(8)`, `ssoosshd-config-check(8)`, `ssoosshd-ldap(8)`, `ssoosshd-ldap-probe(8)`, `ssoosshd-ldap-sync(8)`, `ssoosshd-version(8)`), and `ssoosshd.yaml(5)` |
+| man pages | `ssoosshd(8)` and one page per subcommand (`ssoosshd-serve(8)`, `ssoosshd-serve-api(8)`, `ssoosshd-serve-full(8)`, `ssoosshd-sign(8)`, `ssoosshd-config(8)`, `ssoosshd-config-check(8)`, `ssoosshd-ldap(8)`, `ssoosshd-ldap-probe(8)`, `ssoosshd-ldap-sync(8)`, `ssoosshd-healthcheck(8)`, `ssoosshd-identity(8)`, `ssoosshd-identity-echo(8)`, `ssoosshd-version(8)`), and `ssoosshd.yaml(5)` |
 | reference mail templates | `/usr/share/ssoossh/mail-templates/` |
 
 The config sample is installed as a no-replace config file, so an upgrade

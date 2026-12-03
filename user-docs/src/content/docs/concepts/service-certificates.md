@@ -145,7 +145,8 @@ one to a network that contains it, up to the configured ceiling.
   the address it sees, so the picker starts on the address the request came
   from. A retrieval from anywhere else is answered as if the code did not
   exist, recorded in the redemption log as refused, and mailed to the
-  account's holders at most once per
+  account's holders (and to the code's notification address, when one is set)
+  at most once per
   [`notify_cooldown`](/ssoossh/reference/config/cert_options/service/#source_addressretrievalnotify_cooldown).
   It never appears in a certificate.
 
@@ -163,8 +164,8 @@ placeholder the operator has to fill in.
 Afterwards the approver can see what they granted, without the code, at
 **Service codes** in the web UI: one row per approved enrollment, opening into
 which account it mints for, the options and certificate lifetime fixed at
-approval, the keypair it is bound to, when it stops being redeemable, and its
-redemption log. Every holder of an account sees its codes, whoever approved
+approval, any retrieval lock (shown as **Redeemable from**), the keypair it is
+bound to, when it stops being redeemable, and its redemption history. Every holder of an account sees its codes, whoever approved
 them.
 
 ## 4c. Unattended reissue
@@ -230,7 +231,7 @@ report the address a service certificate was actually fetched from, which is a
 different fact from the approval's source IP -- that one belongs to the human
 who approved the code and is identical on every certificate it mints.
 
-![An admin's view of a service code in the Advanced view: an Expire this code button, what it hands out, the code's valid period and approver, who has access, a Notifications card with the address field, and the redemption history with the address and serial of each fetch](../../../assets/screens/admin-service-code.png)
+![An admin's view of a service code in the Advanced view: an Expire this code button, what it hands out, the code's valid period, the network it can be redeemed from, its approver and certificate options, who has access, a Notifications card with the address field, and the redemption history with a refused attempt and the address and serial of each fetch](../../../assets/screens/admin-service-code.png)
 
 <p class="screen-caption">A code's record as SOC sees it. The redemption history is the retrieval log; each entry's serial is the one on the certificate that fetch produced.</p>
 

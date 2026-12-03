@@ -64,15 +64,15 @@ story, including what is and is not verified on each side.
 **Debian / Ubuntu**
 
 ```bash
-curl -fsSLO https://packages.mikenestor.org/ssoossh/apt/pool/main/all/ssoossh-release_1.4.0_all.deb
-sudo dpkg -i ssoossh-release_1.4.0_all.deb
+curl -fsSLO https://packages.mikenestor.org/ssoossh/apt/pool/main/all/ssoossh-release_1.8.0_all.deb
+sudo dpkg -i ssoossh-release_1.8.0_all.deb
 sudo apt update && sudo apt install ssoossh-client
 ```
 
 **RHEL / Fedora**
 
 ```bash
-sudo rpm -i https://packages.mikenestor.org/ssoossh/yum/pool/ssoossh-release_1.4.0_noarch.rpm
+sudo rpm -i https://packages.mikenestor.org/ssoossh/yum/pool/ssoossh-release_1.8.0_noarch.rpm
 sudo dnf install ssoossh-client
 ```
 

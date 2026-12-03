@@ -181,3 +181,10 @@ level deep fixes the list but adds a second kind of row whose own groups are
 never read. With the full sync, `nss.user_filter` and `nss.group_filter` are
 the control over what the server stores. An unknown name is still read on
 demand, so a new account resolves before the next sync.
+
+### Declined: a login shell the user picks
+
+The login shell comes from the directory and host policy only. Nobody picks
+their own. A shell is part of what a host lets an account do: a restricted
+shell, or `nss.disabled_shell` for an account the directory disabled. A
+self-service switch would let the person it constrains undo it.

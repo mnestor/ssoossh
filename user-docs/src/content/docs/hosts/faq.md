@@ -39,8 +39,12 @@ business.
 You do not revoke, and that is deliberate: certificates are short-lived enough
 that expiry does the work a revocation list would. Disable the person in the
 identity provider. They cannot get a new certificate, and the one they hold
-dies on its own -- within hours for an SSH certificate, within seconds for a
-PAM or console one. Nothing on your hosts needs touching.
+dies on its own at the end of its lifetime. That lifetime is the server's
+`cert_options.<type>.valid_duration` ceiling, 30 seconds by default for user,
+PAM and console certificates, so check your server's value before relying on
+expiry. Nothing on your hosts needs touching. Service certificates are the
+exception: their ceiling is 8760 hours by default, so expire the enrollment on
+the server as well.
 
 See [project decisions](/ssoossh/project/decisions/) for why there is no
 revocation machinery.
@@ -161,11 +165,11 @@ lengthens the life of a certificate that leaks. Other causes are in
 
 ### Why was my login refused after the approval succeeded?
 
-Because the host refused the certificate the server issued, which is almost
-always the principals map. A certificate names the **approver's** identity,
-never the local account that was asked for, so the map is what authorizes the
-two to match -- and once a map loads it is authoritative, so an account with no
-entry is denied even when a certificate principal equals its name.
+Because the host refused the certificate the server issued, which is usually
+the principals map. A certificate names the **approver's** identity, never the
+local account that was asked for. When the approver's name is the account name,
+the match is direct. When it is not, the map must list the approver under that
+account, and an account the map does not mention is refused in that case.
 
 See [the principals map](/ssoossh/hosts/pam/principals-map/).
 
