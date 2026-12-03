@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"net"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,6 +16,20 @@ import (
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"
 )
+
+// shortSocketDir returns a directory short enough for a Unix socket path.
+// t.TempDir() embeds the subtest's name, which on macOS pushes a socket past
+// the 104-byte sun_path limit: bind fails with EINVAL, and a dial fails on
+// the length instead of on the socket being absent.
+func shortSocketDir(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "ak")
+	if err != nil {
+		t.Fatalf("make a socket directory: %v", err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	return dir
+}
 
 // startAgent runs an in-process ssh-agent on a Unix socket holding keys, and
 // returns the socket path. No external ssh-agent binary and no mock: this is
@@ -29,9 +44,7 @@ func startAgent(t *testing.T, keys ...any) string {
 		}
 	}
 
-	// Short directory: a Unix socket path has a ~104 byte limit, which
-	// t.TempDir's name can approach on some systems.
-	sock := filepath.Join(t.TempDir(), "a.sock")
+	sock := filepath.Join(shortSocketDir(t), "a.sock")
 	ln, err := net.Listen("unix", sock)
 	if err != nil {
 		t.Fatalf("listen: %v", err)
@@ -145,7 +158,7 @@ func TestNewAgentKeySource_KeySelection(t *testing.T) {
 
 	t.Run("should fail at construction when there is no agent", func(t *testing.T) {
 		t.Parallel()
-		_, err := NewAgentKeySource(AgentParams{Socket: filepath.Join(t.TempDir(), "absent.sock")})
+		_, err := NewAgentKeySource(AgentParams{Socket: filepath.Join(shortSocketDir(t), "absent.sock")})
 		if err == nil || !strings.Contains(err.Error(), "connect to ssh-agent") {
 			t.Fatalf("error = %v, want a connection error naming the socket", err)
 		}

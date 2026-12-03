@@ -13,6 +13,7 @@ import (
 )
 
 func TestAdmin(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 	f := start(t, nil, nil)
 	ctx := t.Context()
@@ -61,6 +62,7 @@ func TestAdmin(t *testing.T) {
 }
 
 func TestAdminShouldRefuseAMalformedRequestWhenOneIsSent(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 	f := start(t, nil, nil)
 	conn, err := net.Dial("unix", f.admin)
