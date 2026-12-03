@@ -49,17 +49,29 @@ INF ssoosshd is starting type=startup mode=api
 connection, the database, the subscriptions -- is `INFO`, and so hidden by the
 default `WARN` level until you set `logging.level: info`.
 
+To run the packaged `ssoosshd.service` in a split mode, give it a drop-in such
+as `/etc/systemd/system/ssoosshd.service.d/mode.conf`, then
+`systemctl daemon-reload`. The empty `ExecStart=` line is required: it clears
+the packaged unit's own command, and without it systemd refuses to load the
+unit because a service of this type may have only one `ExecStart=`.
+
 ```ini
 # systemd drop-in for an API instance
 [Service]
-ExecStart=/usr/sbin/ssoosshd serve api
+ExecStart=
+ExecStart=/usr/sbin/ssoosshd -c /etc/ssoossh/ssoosshd.yaml serve api
 ```
 
 ```ini
 # systemd drop-in for a signer
 [Service]
-ExecStart=/usr/sbin/ssoosshd sign
+ExecStart=
+ExecStart=/usr/sbin/ssoosshd -c /etc/ssoossh/ssoosshd.yaml sign
 ```
+
+A drop-in changes the one packaged unit, so it gives one mode per host. To run
+both on one host, see
+[An API instance and a signer on one host](#an-api-instance-and-a-signer-on-one-host).
 
 ## Splitting the signer is worth it on one instance too
 
@@ -97,6 +109,56 @@ than from a key it holds: signers publish their public keys to a registry, and
 at once, and several distinct keys may be active, which is what makes key
 rotation and independent signers with different keys work -- clients and
 `pam_ssoossh` accept a certificate signed by any of them.
+
+## An API instance and a signer on one host
+
+Run them as two units of your own, each with its own config file, and leave
+the packaged `ssoosshd.service` disabled:
+
+```bash
+cp /usr/lib/systemd/system/ssoosshd.service /etc/systemd/system/ssoosshd-api.service
+cp /usr/lib/systemd/system/ssoosshd.service /etc/systemd/system/ssoosshd-sign.service
+```
+
+In each copy, replace the `ExecStart=` line:
+
+```ini
+# /etc/systemd/system/ssoosshd-api.service
+ExecStart=/usr/sbin/ssoosshd -c /etc/ssoossh/api.yaml serve api
+```
+
+```ini
+# /etc/systemd/system/ssoosshd-sign.service
+ExecStart=/usr/sbin/ssoosshd -c /etc/ssoossh/signer.yaml sign
+```
+
+```bash
+systemctl daemon-reload
+systemctl disable --now ssoosshd.service
+systemctl enable --now ssoosshd-sign.service ssoosshd-api.service
+```
+
+Keep `ssh_key` and `hsm` out of `api.yaml`; only `signer.yaml` names the CA
+key. If the key is in an ssh-agent, the
+[ssh-agent drop-in](/ssoossh/operations/ssh-agent/) belongs to the signer's
+unit, as `/etc/systemd/system/ssoosshd-sign.service.d/ssh-agent.conf`.
+
+[`health.listen`](/ssoossh/reference/config/health/#listen) is off unless you
+set it. If you turn it on in both files, give each its own address, such as
+`127.0.0.1:8081` for the API instance and `127.0.0.1:8082` for the signer:
+the two units share the host's network, and the second to start fails on an
+address the first already holds. See
+[Health checks](/ssoossh/operations/health-checks/).
+
+What the package does with units of your own:
+
+- **On upgrade** it restarts nothing, not even the packaged unit: it reloads
+  systemd and stops there. Each process keeps running the old binary until you
+  restart it, so restart both units after an upgrade.
+- **On removal** it stops and disables only `ssoosshd.service`. Stop and
+  disable your two units yourself, before their binary goes away.
+- Your copies do not follow later changes to the packaged unit file. Compare
+  them with `/usr/lib/systemd/system/ssoosshd.service` after an upgrade.
 
 ## Both split modes refuse the in-process broker
 
