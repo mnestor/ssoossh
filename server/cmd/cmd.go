@@ -112,6 +112,7 @@ func NewCommand() *Command {
 			newConfigCommand(),
 			newLDAPCommand(),
 			newIdentityCommand(),
+			newHealthcheckCommand(),
 			newVersionCommand(),
 		},
 	}

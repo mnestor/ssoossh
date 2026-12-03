@@ -291,6 +291,16 @@ curl -f http://localhost:8080/healthz   # {"status":"ok"}
 curl -f http://localhost:8080/ping      # pong
 ```
 
+Readiness, whether the database answers and the CA key signs, is on the local
+health listener, and `ssoosshd healthcheck` asks it for you:
+
+```bash
+ssoosshd -c /etc/ssoossh/ssoosshd.yaml healthcheck   # readyz: ok
+```
+
+See [Health checks](/ssoossh/operations/health-checks/) for what each mode
+checks and how to wire it into Docker or a load balancer.
+
 Then confirm the CA key the running server actually holds, rather than
 trusting the file you generated:
 

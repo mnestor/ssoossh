@@ -106,6 +106,10 @@ type Config struct {
 	// discloses about the running build. See VersionConfig.
 	Version VersionConfig `mapstructure:"version"`
 
+	// Health configures the local health listener that answers /healthz and
+	// /readyz in every run mode. See HealthConfig.
+	Health HealthConfig `mapstructure:"health"`
+
 	// unknownKeys are the keys the config file set that no field above
 	// declares, found while Load decoded it. Unexported, so the decoder
 	// never fills it from a file. See UnknownKeys.

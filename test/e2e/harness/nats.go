@@ -27,6 +27,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"gopkg.in/yaml.v3"
 )
 
 // NATS is a running broker plus the client credentials that reach it.
@@ -219,7 +221,8 @@ func StartSigner(t *testing.T, ssoosshdPath, configPath string) {
 		t.Fatalf("harness: create signer log: %v", err)
 	}
 
-	cmd := exec.Command(ssoosshdPath, "sign", "--config", configPath)
+	signerConfig := withOwnHealthPort(t, configPath)
+	cmd := exec.Command(ssoosshdPath, "sign", "--config", signerConfig)
 	// A file rather than an in-memory buffer: the poll below reads while
 	// the process writes, and bytes.Buffer/strings.Builder are not safe
 	// for that. Reading the file back also survives the process dying.
@@ -254,4 +257,38 @@ func StartSigner(t *testing.T, ssoosshdPath, configPath string) {
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
+}
+
+// withOwnHealthPort copies configPath with health.listen moved to a free
+// loopback port and returns the copy's path. A signer is often started on
+// the config of the server it runs beside, and both would bind that config's
+// health port: the second to start fails, after its sign-queue log line has
+// already satisfied StartSigner.
+func withOwnHealthPort(t *testing.T, configPath string) string {
+	t.Helper()
+
+	raw, err := os.ReadFile(configPath)
+	if err != nil {
+		t.Fatalf("harness: read signer config: %v", err)
+	}
+	var cfg map[string]any
+	if err := yaml.Unmarshal(raw, &cfg); err != nil {
+		t.Fatalf("harness: parse signer config: %v", err)
+	}
+	health, _ := cfg["health"].(map[string]any)
+	if health == nil {
+		health = map[string]any{}
+	}
+	health["listen"] = fmt.Sprintf("127.0.0.1:%d", freePort(t))
+	cfg["health"] = health
+
+	out, err := yaml.Marshal(cfg)
+	if err != nil {
+		t.Fatalf("harness: render signer config: %v", err)
+	}
+	path := filepath.Join(t.TempDir(), "signer.yaml")
+	if err := os.WriteFile(path, out, 0o600); err != nil {
+		t.Fatalf("harness: write signer config: %v", err)
+	}
+	return path
 }

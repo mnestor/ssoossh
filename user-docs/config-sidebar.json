@@ -143,5 +143,9 @@
   {
     "label": "version",
     "slug": "reference/config/version"
+  },
+  {
+    "label": "health",
+    "slug": "reference/config/health"
   }
 ]

@@ -11,6 +11,7 @@ import (
 	"crypto/rand"
 	"encoding/pem"
 	"log/slog"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -126,6 +127,8 @@ func writeServerTestConfig(t *testing.T) string {
   address: 127.0.0.1
   port: 0
   public_url: https://ssoossh.example.com
+health:
+  listen: 127.0.0.1:0
 authentication:
   client_id: test-client
   provider_url: "` + oidcSrv.URL + `"
@@ -138,6 +141,35 @@ ssh_key: |
   ` + strings.ReplaceAll(keyPEM, "\n", "\n  ") + "\n"
 
 	path := filepath.Join(t.TempDir(), "ssoosshd.yaml")
+	if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+		t.Fatalf("failed to write config file: %v", err)
+	}
+	return path
+}
+
+// writeSignerTestConfig is writeServerTestConfig with the health listener on
+// healthAddr and the NATS backend at natsURL, for running `sign`.
+func writeSignerTestConfig(t *testing.T, healthAddr, natsURL string) string {
+	t.Helper()
+
+	raw, err := os.ReadFile(writeServerTestConfig(t))
+	if err != nil {
+		t.Fatalf("failed to read config file: %v", err)
+	}
+	content := strings.Replace(string(raw), "listen: 127.0.0.1:0", "listen: "+healthAddr, 1)
+	content += "pubsub:\n  backend: nats\n  nats:\n    url: " + strconv.Quote(natsURL) + "\n"
+	// Validation wants the mTLS files to exist; empty ones are enough, since
+	// a signer that gets as far as loading them has passed the health bind.
+	dir := t.TempDir()
+	for _, key := range []string{"cert_file", "key_file", "ca_file"} {
+		file := filepath.Join(dir, key+".pem")
+		if err := os.WriteFile(file, nil, 0600); err != nil {
+			t.Fatalf("failed to write %s: %v", key, err)
+		}
+		content += "    " + key + ": " + strconv.Quote(file) + "\n"
+	}
+	path := filepath.Join(dir, "ssoosshd-sign.yaml")
+	//nolint:gosec // G703: path is this test's own TempDir; the "taint" is the config it just wrote and read back
 	if err := os.WriteFile(path, []byte(content), 0600); err != nil {
 		t.Fatalf("failed to write config file: %v", err)
 	}
@@ -204,5 +236,38 @@ func TestExecute_ShouldShutDownOnInterruptSignal(t *testing.T) {
 		// Execute returned without exiting the process: success.
 	case <-time.After(30 * time.Second):
 		t.Fatal("timed out waiting for Execute to shut down after SIGTERM")
+	}
+}
+
+// TestNewCommand_SignShouldFailOnATakenHealthPortBeforeConnectingToNATS: the
+// signer binds its health listener before it touches the broker. Bound
+// later, a port conflict surfaced only after the signer had connected and
+// logged its sign-queue subscription, which a supervisor (or the e2e
+// harness) reads as started.
+func TestNewCommand_SignShouldFailOnATakenHealthPortBeforeConnectingToNATS(t *testing.T) {
+	saveSlogDefault(t)
+	t.Setenv("OTEL_LOGS_EXPORTER", "none")
+
+	taken, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("failed to take a port: %v", err)
+	}
+	defer taken.Close()
+
+	// A port nothing listens on: reaching the broker step fails at once
+	// with a NATS error instead of waiting for one.
+	closed, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("failed to pick a port: %v", err)
+	}
+	natsURL := "nats://" + closed.Addr().String()
+	_ = closed.Close()
+
+	c := NewCommand()
+	c.SetArgs([]string{"-c", writeSignerTestConfig(t, taken.Addr().String(), natsURL), "sign"})
+
+	err = c.ExecuteContext(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "health.listen") {
+		t.Fatalf("expected the signer to stop on health.listen before the broker, got %v", err)
 	}
 }

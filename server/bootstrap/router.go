@@ -222,6 +222,7 @@ func (a *app) initEngine() (*gin.Engine, error) {
 
 	// basic health checks
 	r.GET("/healthz", healthzHandler)
+	r.GET("/readyz", a.readyzHandler)
 	r.GET("/ping", pingHandler)
 
 	// Setup global middleware

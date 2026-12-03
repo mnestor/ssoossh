@@ -202,6 +202,10 @@ func (c *Config) Validate() error {
 	// who could fix it.
 	check("branding", c.Branding.Validate())
 
+	// A health listener that cannot bind fails the start anyway; catching a
+	// malformed address here names the key instead of the bind error.
+	check("health", c.Health.Validate())
+
 	// Require an explicit cookie_key when multi-instance is enabled, so
 	// sessions don't break between instances. The default per-process
 	// random key would leave users logging out unexpectedly.
@@ -235,6 +239,9 @@ func (c *Config) Warnings() []SectionWarning {
 	}
 	for _, w := range c.Mail.Warnings() {
 		out = append(out, SectionWarning{Section: "mail", Warning: w})
+	}
+	for _, w := range c.Health.Warnings() {
+		out = append(out, SectionWarning{Section: "health", Warning: w})
 	}
 	return out
 }
