@@ -43,7 +43,7 @@
     - The defaults are set once, at the user's first login: advanced for SOC and admin, simplified for everyone else. A later change of groups never moves them.
     - The email level decides only whether a message adds its "Details" section (key IDs, serials, options). Users without a stored level, and a service code's notification address, get simplified.
   - SOC (and so admins) can disable and re-enable users; admins can run diagnostics, view the effective config and use identity echo (re-authentication to inspect claims).
-  - Also: branding, FIPS 140-3 mode, OpenTelemetry traces and metrics, rate limiting, health checks (`/readyz` on the main listener, a local health listener in every mode, sign included, and `ssoosshd healthcheck`), and how much `/api/version` discloses is configurable.
+  - Also: branding, FIPS 140-3 mode, OpenTelemetry traces and metrics, rate limiting, health checks (`/readyz` on the main listener, an optional local health listener in every mode, sign included, off unless `health.listen` is set, and `ssoosshd healthcheck`), and how much `/api/version` discloses is configurable.
 
   ### Client (ssoossh)
   - Runs on macOS, Linux and Windows.

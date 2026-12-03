@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -88,6 +89,18 @@ func (f *fakeNSS) GetNSSGroupByName(_ context.Context, name string) (*apitypes.N
 func (f *fakeNSS) GetNSSGroupByGID(context.Context, uint32) (*apitypes.NSSGroupResponse, error) {
 	f.record("gid")
 	return nil, &api.NSSError{StatusCode: 404, ErrorCode: apitypes.ErrorCodeNSSNotFound}
+}
+
+// requirePeerCredentials skips a test that serves through the real
+// ProcInspector where SO_PEERCRED does not exist. Off Linux the server
+// closes every connection whose peer it cannot read, so the test would fail
+// on that instead of on what it checks. ssoossh-nss ships only on Linux,
+// where these tests all run.
+func requirePeerCredentials(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS != "linux" {
+		t.Skip("needs SO_PEERCRED, which ProcInspector implements only on Linux")
+	}
 }
 
 // fakePeers is a PeerInspector reporting fixed credentials and cgroup.
