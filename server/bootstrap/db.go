@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/glebarez/sqlite"
 	"github.com/golang-migrate/migrate/v4"
 	"github.com/golang-migrate/migrate/v4/database"
 	postgresMigrate "github.com/golang-migrate/migrate/v4/database/postgres"
@@ -231,7 +230,7 @@ func dbDialector(c *config.Config) (dialector gorm.Dialector, onConnFn func(conn
 			}
 		}
 
-		return sqlite.Open(connString), onConnFn, nil
+		return dbtime.OpenSQLite(connString), onConnFn, nil
 	case config.DBProviderPostgres:
 		return postgres.Open(c.DB.Connection), nil, nil
 	default:

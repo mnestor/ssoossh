@@ -35,7 +35,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/glebarez/sqlite"
 	"github.com/golang-migrate/migrate/v4"
 	"github.com/golang-migrate/migrate/v4/database"
 	postgresMigrate "github.com/golang-migrate/migrate/v4/database/postgres"
@@ -221,7 +220,7 @@ const sqliteDSN = "file::memory:?_pragma=busy_timeout(2500)&_pragma=foreign_keys
 // is a separate database, so a second one would see no tables.
 func openSQLite(t testing.TB) *gorm.DB {
 	t.Helper()
-	db, err := gorm.Open(sqlite.Open(sqliteDSN), gormConfig())
+	db, err := gorm.Open(dbtime.OpenSQLite(sqliteDSN), gormConfig())
 	if err != nil {
 		t.Fatalf("testdb: failed to open in-memory sqlite: %v", err)
 	}
