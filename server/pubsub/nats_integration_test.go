@@ -435,3 +435,42 @@ func freeNATSPort(t *testing.T) int {
 	t.Fatalf("could not find an unclaimed ephemeral port in %d attempts", attempts)
 	return 0
 }
+
+// Both connections are built in newNATS; these pin that each one really
+// carries the reconnect behaviour, so dropping the options from either
+// connection fails here rather than only in an outage.
+func TestNATSConnections(t *testing.T) {
+	pki := newTestPKI(t, t.TempDir())
+	url := startNATS(t, pki)
+	ps := newNATSPubSub(t, url, pki)
+
+	tests := []struct {
+		name string
+		got  func() int
+		want int
+	}{
+		{
+			name: "should reconnect the publisher connection without limit",
+			got:  func() int { return ps.pubConn.Opts.MaxReconnect },
+			want: -1,
+		},
+		{
+			name: "should reconnect the subscriber connection without limit",
+			got:  func() int { return ps.subConn.Opts.MaxReconnect },
+			want: -1,
+		},
+		{
+			name: "should not buffer publishes while the publisher reconnects",
+			got:  func() int { return ps.pubConn.Opts.ReconnectBufSize },
+			want: -1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.got(); got != tt.want {
+				t.Errorf("got %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
