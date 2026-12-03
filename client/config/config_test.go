@@ -958,6 +958,43 @@ func TestNewConfig_RequestTimeout(t *testing.T) {
 	}
 }
 
+// TestNewConfig_DialTimeout pins the dial_timeout default and the refusal
+// of a value that would leave a connect unbounded.
+func TestNewConfig_DialTimeout(t *testing.T) {
+	tests := []struct {
+		name    string
+		config  string
+		want    time.Duration
+		wantErr bool
+	}{
+		{name: "should default dial_timeout to five seconds", config: "", want: 5 * time.Second},
+		{name: "should read dial_timeout from a config file", config: "dial_timeout: 2s\n", want: 2 * time.Second},
+		{name: "should reject a zero dial_timeout", config: "dial_timeout: 0s\n", wantErr: true},
+		{name: "should reject a negative dial_timeout", config: "dial_timeout: -1s\n", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cmd := newConfigCommand(t, "--config", writeConfig(t, tt.config))
+
+			cfg, err := newConfig(cmd, testPaths(t.TempDir()), noPolicy)
+
+			if tt.wantErr {
+				if err == nil {
+					t.Fatal("expected an error")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if cfg.DialTimeout != tt.want {
+				t.Errorf("DialTimeout = %s, want %s", cfg.DialTimeout, tt.want)
+			}
+		})
+	}
+}
+
 // TestNewConfig_LoadFailureWording pins the messages for a --config file or
 // an enforce file that will not load, without viper's "While parsing
 // config:" prefix.
