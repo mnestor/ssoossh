@@ -116,6 +116,8 @@ the matching `lint-*`) and the internal check halves
 | `make wire-contract` | Regenerate docs/wire-contract.json from the goldens and the spec |
 | `make wire-contract-bundle` | Build the release's wire-contract tarball into .wire-contract/ |
 | `make third-party-licenses` | Regenerate THIRD-PARTY-LICENSES.md |
+| `make screens` | Retake the user-docs screenshots (needs docker + Chrome) |
+| `make screens-check` | Vet and unit-test the screenshot tools |
 
 ### Security
 

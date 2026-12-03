@@ -1,0 +1,69 @@
+{
+ "mnestor": {
+  "name": "Mike Nestor",
+  "email": "mike@example.com",
+  "groups": [
+   "ssh-users",
+   "ssoossh-admins",
+   "devs",
+   "ops"
+  ],
+  "other_accounts": [
+   "root",
+   "deploy"
+  ],
+  "service_accounts": [
+   "svc-backup",
+   "svc-deploy"
+  ]
+ },
+ "jdoe": {
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "groups": [
+   "ssh-users",
+   "soc",
+   "ops"
+  ],
+  "other_accounts": [
+   "deploy"
+  ],
+  "service_accounts": [
+   "svc-monitor"
+  ]
+ },
+ "asmith": {
+  "name": "Alex Smith",
+  "email": "alex@example.com",
+  "groups": [
+   "ssh-users",
+   "devs"
+  ]
+ },
+ "rpatel": {
+  "name": "Riya Patel",
+  "email": "riya@example.com",
+  "groups": [
+   "ssh-users",
+   "auditors",
+   "dba"
+  ]
+ },
+ "kchen": {
+  "name": "Kai Chen",
+  "email": "kai@example.com",
+  "groups": [
+   "ssh-users",
+   "nss-key-admins",
+   "ops"
+  ]
+ },
+ "lgarcia": {
+  "name": "Luis Garcia",
+  "email": "luis@example.com",
+  "groups": [
+   "ssh-users",
+   "devs"
+  ]
+ }
+}
