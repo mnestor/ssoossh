@@ -88,6 +88,7 @@ and the design's reasoning is in the commit that implemented it.
 | Document | What it covers |
 | --- | --- |
 | [source-address-restrictions.md](proposals/source-address-restrictions.md) | Approver-chosen source-address pinning and a retrieval allowlist |
+| [force-command.md](proposals/force-command.md) | The enroller names a service certificate's forced command; the approver approves it as sent |
 | [service-retrieval-anomaly-policy.md](proposals/service-retrieval-anomaly-policy.md) | Alerting and locking an enrollment code redeemed from too many source networks |
 | [config-coordination.md](proposals/config-coordination.md) | Detecting and reporting configuration divergence between instances |
 | [gui-client-approval-flow.md](proposals/gui-client-approval-flow.md) | Approving for a GUI SSH client, which has no terminal to print the URL to |
