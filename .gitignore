@@ -51,6 +51,9 @@ yarn-error.log*
 /ssoossh
 /ssoosshd
 /ssoossh-nss
+# `go build ./internal/tools/genconfdocs` with no -o; `make confdocs` uses
+# `go run`, so nothing needs the binary
+/genconfdocs
 # `make server-linux-build-local`: mirrors the linux/$TARGETARCH/ssoosshd
 # layout goreleaser's docker build context has, for a local `docker build .`
 # / `docker compose build` against Dockerfile or Dockerfile.musl.
