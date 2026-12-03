@@ -8,18 +8,18 @@ Configures the local health listener that answers /healthz and /readyz in every 
 
 | Key | Type | Default |
 | --- | --- | --- |
-| [`health.listen`](#listen) | string | `127.0.0.1:8081` |
+| [`health.listen`](#listen) | string | `empty` |
 | [`health.check_timeout`](#check_timeout) | duration | `3s` |
 
 ## `listen`
 
-`string`, default `127.0.0.1:8081`
+`string`, default `empty`
 
-Where the health listener answers: a host and port such as "127.0.0.1:8081", or "unix:" followed by an absolute socket path. An empty value turns the listener off. Its /readyz names each failing dependency and its error, so keep it on loopback or a socket unless a prober elsewhere needs it; a start warns about any other address. Two instances on one host, such as an API instance and a signer, need two different values.
+Where the health listener answers: a host and port such as "127.0.0.1:8081", or "unix:" followed by an absolute socket path. Empty, the default, leaves the listener off, so an upgrade never meets a port something else already holds. Its /readyz names each failing dependency and its error, so keep it on loopback or a socket unless a prober elsewhere needs it; a start warns about any other address. Two instances on one host, such as an API instance and a signer, need two different values.
 
 ```yaml
 health:
-  listen: "127.0.0.1:8081"
+  listen: ""
 ```
 
 ## `check_timeout`
