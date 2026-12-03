@@ -6,7 +6,9 @@ import (
 	"time"
 )
 
-func TestNewConfig_ShouldDefaultTheHealthListenerToLoopback(t *testing.T) {
+// The listener is off unless configured: on by default, an upgrade could stop
+// ssoosshd starting on any host where its port was already taken.
+func TestNewConfig_ShouldLeaveTheHealthListenerOffByDefault(t *testing.T) {
 	t.Parallel()
 
 	path := filepath.Join(t.TempDir(), "ssoosshd.yaml")
@@ -21,8 +23,8 @@ func TestNewConfig_ShouldDefaultTheHealthListenerToLoopback(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	if c.Health.Listen != "127.0.0.1:8081" {
-		t.Errorf("got health.listen %q, want 127.0.0.1:8081", c.Health.Listen)
+	if c.Health.Listen != "" {
+		t.Errorf("got health.listen %q, want it empty (off)", c.Health.Listen)
 	}
 	if c.Health.CheckTimeout != 3*time.Second {
 		t.Errorf("got health.check_timeout %v, want 3s", c.Health.CheckTimeout)

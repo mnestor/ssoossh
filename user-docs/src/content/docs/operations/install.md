@@ -292,7 +292,8 @@ curl -f http://localhost:8080/ping      # pong
 ```
 
 Readiness, whether the database answers and the CA key signs, is on the local
-health listener, and `ssoosshd healthcheck` asks it for you:
+health listener. It is off until you set `health.listen` (for example
+`"127.0.0.1:8081"`); then `ssoosshd healthcheck` asks it for you:
 
 ```bash
 ssoosshd -c /etc/ssoossh/ssoosshd.yaml healthcheck   # readyz: ok
