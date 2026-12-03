@@ -1,3 +1,4 @@
+dial_timeout = 5s
 fallback_file_agent = true
 insecure_skip_verify = false
 key_filename = id_ssoossh

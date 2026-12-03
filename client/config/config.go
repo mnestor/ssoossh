@@ -174,6 +174,9 @@ func newConfig(cmd *cobra.Command, paths searchPaths, loadPolicy func() (map[str
 	if c.RequestTimeout <= 0 {
 		return nil, fmt.Errorf("request_timeout must be a positive duration such as 2m, got %s", c.RequestTimeout)
 	}
+	if c.DialTimeout <= 0 {
+		return nil, fmt.Errorf("dial_timeout must be a positive duration such as 5s, got %s", c.DialTimeout)
+	}
 
 	if err := c.ResolvePaths(); err != nil {
 		return nil, fmt.Errorf("failed to resolve config paths: %w", err)

@@ -650,3 +650,33 @@ func TestWaitForOutcome_ShouldStillReportARetryableStatusWhenTheContextEnds(t *t
 		t.Errorf("got message %q, want the decoded error body", respErr.Message)
 	}
 }
+
+// ssoosshd sends nothing on the events stream until the request is
+// decided, so a server that dies during the wait ends the connection
+// before any response. The request reached the server and is still
+// pending there, so that is a dropped stream to reconnect from, not a
+// failed connect: before this, the login failed although any other
+// instance could have delivered the certificate.
+func TestWaitForOutcome_ShouldReconnectWhenTheServerDropsTheConnectionBeforeAnswering(t *testing.T) {
+	t.Parallel()
+
+	var attempts atomic.Int64
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if attempts.Add(1) == 1 {
+			panic(http.ErrAbortHandler) // close the connection, answering nothing
+		}
+		writeSSEEvent(w, "approved", map[string]string{"certificate": "ssh-ed25519-cert-v01@openssh.com AAAA..."})
+	}))
+	t.Cleanup(ts.Close)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	result, err := waitForOutcome(ctx, newTransport(nil, false), ts.URL)
+	if err != nil {
+		t.Fatalf("got %v, want the second connection's outcome", err)
+	}
+	if result.Status != StatusApproved {
+		t.Errorf("got status %q, want %q", result.Status, StatusApproved)
+	}
+}

@@ -135,3 +135,34 @@ func TestShutdownManager_Run_ShouldWaitForAllServicesEvenIfOneFinishesFirst(t *t
 		t.Fatalf("got %d completed services, want 2 (WaitAll should wait for both): %v", len(completed), completed)
 	}
 }
+
+func TestRunServices_ShouldRunShutdownHooksWhenAServiceFails(t *testing.T) {
+	t.Parallel()
+
+	var shutdowns shutdownManager
+	var hookRan bool
+	shutdowns.Add(func(context.Context) error {
+		hookRan = true
+		return nil
+	})
+
+	failing := func(context.Context) error { return errors.New("NATS connection closed") }
+	_ = runServices(context.Background(), []servicerunner.Service{failing}, &shutdowns)
+
+	if !hookRan {
+		t.Error("shutdown hooks were skipped after a service failed")
+	}
+}
+
+func TestRunServices_ShouldReturnTheFailingServicesError(t *testing.T) {
+	t.Parallel()
+
+	want := errors.New("NATS connection closed")
+	failing := func(context.Context) error { return want }
+
+	err := runServices(context.Background(), []servicerunner.Service{failing}, &shutdownManager{})
+
+	if !errors.Is(err, want) {
+		t.Errorf("got %v, want %v", err, want)
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bep/simplecobra"
 	"github.com/spf13/cobra"
@@ -278,6 +279,36 @@ func TestNewAPIClientFromConfig_ShouldBuildAClientFromTheResolvedConfig(t *testi
 				t.Fatal("expected a client")
 			}
 		})
+	}
+}
+
+// A dropped dial_timeout would leave every call on the standard library's
+// 30 seconds: the stall under Match exec that the setting exists to stop.
+// 192.0.2.1 (TEST-NET-1) is never routed, so a connect to it usually hangs
+// until the dialer gives up; a network that refuses it at once proves
+// nothing, so the test skips there.
+func TestNewAPIClientFromConfig_ShouldCarryTheDialTimeout(t *testing.T) {
+	const dialTimeout = 300 * time.Millisecond
+	client, err := newAPIClientFromConfig(&config.Config{
+		Server:         "https://192.0.2.1",
+		RequestTimeout: time.Minute,
+		DialTimeout:    dialTimeout,
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	start := time.Now()
+	_, err = client.GetCA(context.Background())
+	elapsed := time.Since(start)
+	if err == nil {
+		t.Skip("192.0.2.1 answered on this network")
+	}
+	if elapsed < dialTimeout-50*time.Millisecond {
+		t.Skipf("the network refused 192.0.2.1 at once (%v), so the timeout was never reached", err)
+	}
+	if elapsed > 5*time.Second {
+		t.Errorf("GetCA took %s, want the connect cut off near dial_timeout (%s)", elapsed, dialTimeout)
 	}
 }
 

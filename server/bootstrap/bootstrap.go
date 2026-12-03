@@ -225,20 +225,8 @@ func BootstrapServe(cmd *cobra.Command, mode ServerMode) error {
 	// building the router). Add is nil-safe if a mode ever skips the router.
 	shutdowns.Add(a.stopSessionCleanup)
 
-	// Run all background services
-	// This call blocks until the context is canceled
-	// Run the service
-	err = servicerunner.
-		NewServiceRunner(serviceRunners...).
-		Run(ctx)
-	if err != nil {
-		return err
-	}
-
-	// Run all shutdown functions
-	shutdowns.Run(ctx)
-
-	return nil
+	// Blocks until the context is canceled or a service ends.
+	return runServices(ctx, serviceRunners, shutdowns)
 }
 
 // BootstrapSigner wires up and runs the signer-only mode: pub/sub connection,
@@ -309,18 +297,8 @@ func BootstrapSigner(cmd *cobra.Command) error {
 	// Add the announcer to serviceRunners
 	serviceRunners = append(serviceRunners, announcer.Run)
 
-	// Run all background services
-	err = servicerunner.
-		NewServiceRunner(serviceRunners...).
-		Run(ctx)
-	if err != nil {
-		return err
-	}
-
-	// Run all shutdown functions
-	shutdowns.Run(ctx)
-
-	return nil
+	// Blocks until the context is canceled or a service ends.
+	return runServices(ctx, serviceRunners, shutdowns)
 }
 
 // initCAKeyAnnouncer creates the CA key Announcer for modes that need it
