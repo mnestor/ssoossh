@@ -11,6 +11,7 @@ import (
 )
 
 func TestProcInspectorShouldReadThisProcessWhenItIsThePeer(t *testing.T) {
+	requirePeerCredentials(t)
 	t.Parallel()
 	path := filepath.Join(socketDir(t), "peer.sock")
 	l, err := net.Listen("unix", path)
