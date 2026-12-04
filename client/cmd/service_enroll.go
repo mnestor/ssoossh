@@ -121,11 +121,14 @@ func runServiceEnroll(ctx context.Context, root *RootCommand, out, errOut io.Wri
 	// length, as the candidates the approver picks a source-address pin
 	// from. Under NAT they are the addresses target hosts will see, which
 	// the address ssoosshd observes is not. They restrict nothing on their
-	// own: only the approver's selection does.
+	// own: only the approver's selection does. Temporary IPv6 addresses go
+	// apart, so the page can show them as rotating.
+	local := api.LocalInterfaceAddresses()
 	pending, err := root.API().CreateServiceEnrollment(ctx, publicKey, api.RequestedOptions{
-		Extensions:      extensions,
-		ForceCommand:    forceCommand,
-		SourceAddresses: api.LocalInterfaceAddresses(),
+		Extensions:               extensions,
+		ForceCommand:             forceCommand,
+		SourceAddresses:          local.Stable,
+		TemporarySourceAddresses: local.Temporary,
 	})
 	if err != nil {
 		return fmt.Errorf("request enrollment: %w", err)

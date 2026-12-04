@@ -7,9 +7,12 @@ import {
 	collapseNetworks,
 	defaultNetwork,
 	formatNetwork,
+	lockStartsChecked,
 	parseNetwork,
+	pinStartsChecked,
 	sourceCandidates,
-	subnetFor
+	subnetFor,
+	type SourceCandidate
 } from './sourceAddress';
 
 /** policy is an enabled axis at the server's default ceilings. */
@@ -57,9 +60,31 @@ describe('parseNetwork', () => {
 describe('sourceCandidates', () => {
 	it('should list reported addresses with their links and mark the observed one', () => {
 		expect(sourceCandidates(['10.1.1.5/24', '203.0.113.9'], '203.0.113.9')).toEqual([
-			{ address: '10.1.1.5', link: '10.1.1.5/24', observed: false, family: 4 },
-			{ address: '203.0.113.9', link: undefined, observed: true, family: 4 }
+			{ address: '10.1.1.5', link: '10.1.1.5/24', observed: false, temporary: false, family: 4 },
+			{ address: '203.0.113.9', link: undefined, observed: true, temporary: false, family: 4 }
 		]);
+	});
+
+	it('should mark the addresses the host reported as temporary', () => {
+		const got = sourceCandidates(['2001:db8::5/64'], '203.0.113.9', ['2001:db8::a1b2/64']);
+		expect(got.map((c) => [c.address, c.temporary])).toEqual([
+			['2001:db8::5', false],
+			['2001:db8::a1b2', true],
+			['203.0.113.9', false]
+		]);
+	});
+
+	// A privacy host sends from its temporary address, so that is usually
+	// the one the server saw: it is both.
+	it('should mark an observed temporary address as both', () => {
+		const got = sourceCandidates(['2001:db8::5/64'], '2001:db8::a1b2', ['2001:db8::a1b2/64']);
+		expect(got.find((c) => c.address === '2001:db8::a1b2')).toEqual({
+			address: '2001:db8::a1b2',
+			link: '2001:db8::a1b2/64',
+			observed: true,
+			temporary: true,
+			family: 6
+		});
 	});
 
 	it('should add the observed address when the client did not report it', () => {
@@ -82,7 +107,7 @@ describe('defaultNetwork', () => {
 	it('should prefill the single host by default', () => {
 		expect(
 			defaultNetwork(
-				{ address: '10.1.1.5', link: '10.1.1.5/24', observed: false, family: 4 },
+				{ address: '10.1.1.5', link: '10.1.1.5/24', observed: false, temporary: false, family: 4 },
 				policy()
 			)
 		).toBe('10.1.1.5/32');
@@ -91,7 +116,13 @@ describe('defaultNetwork', () => {
 	it('should prefill an IPv6 host by default', () => {
 		expect(
 			defaultNetwork(
-				{ address: '2001:db8::5', link: '2001:db8::5/64', observed: false, family: 6 },
+				{
+					address: '2001:db8::5',
+					link: '2001:db8::5/64',
+					observed: false,
+					temporary: false,
+					family: 6
+				},
 				policy()
 			)
 		).toBe('2001:db8::5/128');
@@ -100,7 +131,13 @@ describe('defaultNetwork', () => {
 	it('should prefill the configured prefix around the address', () => {
 		expect(
 			defaultNetwork(
-				{ address: '2001:db8::5', link: '2001:db8::5/48', observed: false, family: 6 },
+				{
+					address: '2001:db8::5',
+					link: '2001:db8::5/48',
+					observed: false,
+					temporary: false,
+					family: 6
+				},
 				policy({ default_prefix_ipv6: 64 })
 			)
 		).toBe('2001:db8::/64');
@@ -109,7 +146,7 @@ describe('defaultNetwork', () => {
 	it('should keep a reported link narrower than the configured prefix', () => {
 		expect(
 			defaultNetwork(
-				{ address: '10.1.1.5', link: '10.1.1.5/28', observed: false, family: 4 },
+				{ address: '10.1.1.5', link: '10.1.1.5/28', observed: false, temporary: false, family: 4 },
 				policy({ default_prefix_ipv4: 24 })
 			)
 		).toBe('10.1.1.0/28');
@@ -118,7 +155,7 @@ describe('defaultNetwork', () => {
 	it('should apply the configured prefix to an address with no link', () => {
 		expect(
 			defaultNetwork(
-				{ address: '203.0.113.9', observed: true, family: 4 },
+				{ address: '203.0.113.9', observed: true, temporary: false, family: 4 },
 				policy({ default_prefix_ipv4: 24 })
 			)
 		).toBe('203.0.113.0/24');
@@ -128,29 +165,44 @@ describe('defaultNetwork', () => {
 describe('subnetFor', () => {
 	it('should take the reported link when it is within the ceiling', () => {
 		expect(
-			subnetFor({ address: '10.1.1.5', link: '10.1.1.5/24', observed: false, family: 4 }, policy())
+			subnetFor(
+				{ address: '10.1.1.5', link: '10.1.1.5/24', observed: false, temporary: false, family: 4 },
+				policy()
+			)
 		).toBe('10.1.1.0/24');
 	});
 
 	it('should narrow a reported link wider than the ceiling to the ceiling', () => {
 		expect(
 			subnetFor(
-				{ address: '172.16.8.20', link: '172.16.8.20/16', observed: false, family: 4 },
+				{
+					address: '172.16.8.20',
+					link: '172.16.8.20/16',
+					observed: false,
+					temporary: false,
+					family: 4
+				},
 				policy()
 			)
 		).toBe('172.16.8.0/24');
 	});
 
 	it('should take the single host when no link was reported', () => {
-		expect(subnetFor({ address: '203.0.113.9', observed: true, family: 4 }, policy())).toBe(
-			'203.0.113.9/32'
-		);
+		expect(
+			subnetFor({ address: '203.0.113.9', observed: true, temporary: false, family: 4 }, policy())
+		).toBe('203.0.113.9/32');
 	});
 
 	it('should clamp an IPv6 link at the IPv6 ceiling', () => {
 		expect(
 			subnetFor(
-				{ address: '2001:db8::5', link: '2001:db8::5/48', observed: false, family: 6 },
+				{
+					address: '2001:db8::5',
+					link: '2001:db8::5/48',
+					observed: false,
+					temporary: false,
+					family: 6
+				},
 				policy()
 			)
 		).toBe('2001:db8::/64');
@@ -229,5 +281,57 @@ describe('addressCount', () => {
 		['nope', null]
 	])('should describe %s as %s', (value, want) => {
 		expect(addressCount(value)).toBe(want);
+	});
+});
+
+describe('starting selection', () => {
+	const candidate = (overrides: Partial<SourceCandidate>): SourceCandidate => ({
+		address: '2001:db8::5',
+		link: '2001:db8::5/64',
+		observed: false,
+		temporary: false,
+		family: 6,
+		...overrides
+	});
+
+	it.each([
+		{ name: 'a reported stable address', c: candidate({}), want: true },
+		{
+			name: 'a reported address the server also saw',
+			c: candidate({ observed: true }),
+			want: true
+		},
+		{
+			name: 'an address only the server saw',
+			c: candidate({ observed: true, link: undefined }),
+			want: false
+		},
+		{
+			name: 'a bare address an older client reported',
+			c: candidate({ link: undefined }),
+			want: true
+		},
+		{ name: 'a temporary address', c: candidate({ temporary: true }), want: false },
+		{
+			name: 'a temporary address the server saw',
+			c: candidate({ temporary: true, observed: true }),
+			want: false
+		}
+	])('should start the pin on $name: $want', ({ c, want }) => {
+		expect(pinStartsChecked(c)).toBe(want);
+	});
+
+	// The lock is checked against the address the server sees, so it starts
+	// there even when that address rotates; the table says it will.
+	it.each([
+		{ name: 'the observed address', c: candidate({ observed: true }), want: true },
+		{
+			name: 'an observed temporary address',
+			c: candidate({ observed: true, temporary: true }),
+			want: true
+		},
+		{ name: 'a reported address the server did not see', c: candidate({}), want: false }
+	])('should start the lock on $name: $want', ({ c, want }) => {
+		expect(lockStartsChecked(c)).toBe(want);
 	});
 });

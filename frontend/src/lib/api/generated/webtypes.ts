@@ -1427,6 +1427,11 @@ export interface CertificateOptionsResponse {
 	extensions: string[];
 	force_command?: string;
 	source_addresses?: string[];
+	/**
+	 * TemporarySourceAddresses are the host's rotating IPv6 addresses, on
+	 * the requested side only; the page offers them unchecked.
+	 */
+	temporary_source_addresses?: string[];
 	no_touch_required: boolean;
 }
 /**

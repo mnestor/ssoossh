@@ -80,7 +80,7 @@ jobs:
       # machine, and the Linux leg cannot compile that file at all, let
       # alone check the access list it writes.
       - name: Run client and agent tests
-        run: go test -count=1 ./client/... ./internal/crypto/ssh/agent/... ./internal/fileperm/...
+        run: go test -count=1 ./client/... ./internal/api/... ./internal/crypto/ssh/agent/... ./internal/fileperm/...
 
   # The one check name a ruleset can require for this workflow. A matrix job
   # reports "Test on macos-latest" and "Test on windows-latest" when it runs,

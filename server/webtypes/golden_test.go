@@ -43,10 +43,11 @@ var issuedAt = time.Date(2026, 8, 14, 9, 30, 0, 0, time.FixedZone("CEST", 2*60*6
 func fullFixtures() map[string]any {
 	fipsEnforced := true
 	options := webtypes.CertificateOptionsResponse{
-		Extensions:      []string{"permit-pty", "permit-agent-forwarding"},
-		ForceCommand:    "/usr/local/bin/audit-shell",
-		SourceAddresses: []string{"198.51.100.0/24", "203.0.113.7/32"},
-		NoTouchRequired: true,
+		Extensions:               []string{"permit-pty", "permit-agent-forwarding"},
+		ForceCommand:             "/usr/local/bin/audit-shell",
+		SourceAddresses:          []string{"198.51.100.0/24", "203.0.113.7/32"},
+		TemporarySourceAddresses: []string{"2001:db8::a1b2/64"},
+		NoTouchRequired:          true,
 	}
 
 	certificateValidSeconds := 28800

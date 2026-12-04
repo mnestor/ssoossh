@@ -21,26 +21,28 @@ function policy(overrides: Partial<SourceAddressAxisResponse> = {}): SourceAddre
 	};
 }
 
-const v6 = (host: string) => `2600:4040:2ce9:e010:${host}`;
+const v6 = (host: string) => `2001:db8:4f2a:10:${host}`;
 
 // Two addresses on one /24, two in one /64 (one of them the address the
 // server saw), and an observed-only public address with no link.
 const candidates: SourceCandidate[] = [
-	{ address: '10.0.10.7', link: '10.0.10.7/24', observed: false, family: 4 },
-	{ address: '10.0.10.2', link: '10.0.10.2/24', observed: false, family: 4 },
+	{ address: '10.0.10.7', link: '10.0.10.7/24', observed: false, temporary: false, family: 4 },
+	{ address: '10.0.10.2', link: '10.0.10.2/24', observed: false, temporary: false, family: 4 },
 	{
-		address: v6('c1f:8205:86d2:4c5f'),
-		link: `${v6('c1f:8205:86d2:4c5f')}/64`,
+		address: v6('1a2b:3c4d:5e6f:7081'),
+		link: `${v6('1a2b:3c4d:5e6f:7081')}/64`,
 		observed: false,
+		temporary: false,
 		family: 6
 	},
 	{
-		address: v6('14b0:7c4:dee6:e190'),
-		link: `${v6('14b0:7c4:dee6:e190')}/64`,
+		address: v6('9e8d:7c6b:5a49:3827'),
+		link: `${v6('9e8d:7c6b:5a49:3827')}/64`,
 		observed: true,
+		temporary: false,
 		family: 6
 	},
-	{ address: '203.0.113.9', observed: true, family: 4 }
+	{ address: '203.0.113.9', observed: true, temporary: false, family: 4 }
 ];
 
 function pinColumn(overrides: Partial<SourceAddressColumn> = {}): SourceAddressColumn {
@@ -136,7 +138,7 @@ describe('SourceAddressTable', () => {
 		it('should head each reported subnet', () => {
 			mount();
 			expect(screen.getByTestId('source-subnet-0')).toHaveTextContent('10.0.10.0/24');
-			expect(screen.getByTestId('source-subnet-1')).toHaveTextContent('2600:4040:2ce9:e010::/64');
+			expect(screen.getByTestId('source-subnet-1')).toHaveTextContent('2001:db8:4f2a:10::/64');
 		});
 
 		it('should list an unreported observed address without a subnet heading', () => {
@@ -171,7 +173,7 @@ describe('SourceAddressTable', () => {
 
 		it('should dim the part of an address its subnet shares', () => {
 			mount();
-			expect(screen.getByTestId('source-prefix-1-0')).toHaveTextContent('2600:4040:2ce9:e010:');
+			expect(screen.getByTestId('source-prefix-1-0')).toHaveTextContent('2001:db8:4f2a:10:');
 		});
 
 		it('should let an IPv6 address wrap only after a colon', () => {
@@ -191,6 +193,7 @@ describe('SourceAddressTable', () => {
 			address: v6(`1:2:3:${n}`),
 			link: `${v6(`1:2:3:${n}`)}/64`,
 			observed: i === 5,
+			temporary: false,
 			family: 6
 		}));
 
@@ -224,8 +227,8 @@ describe('SourceAddressTable', () => {
 			expect(bound.pinNetworks).toEqual([
 				'10.0.10.2/32',
 				'10.0.10.7/32',
-				`${v6('c1f:8205:86d2:4c5f')}/128`,
-				`${v6('14b0:7c4:dee6:e190')}/128`
+				`${v6('1a2b:3c4d:5e6f:7081')}/128`,
+				`${v6('9e8d:7c6b:5a49:3827')}/128`
 			]);
 		});
 
@@ -233,15 +236,15 @@ describe('SourceAddressTable', () => {
 			const bound = mount();
 			expect(bound.retrievalNetworks).toEqual([
 				'203.0.113.9/32',
-				`${v6('14b0:7c4:dee6:e190')}/128`
+				`${v6('9e8d:7c6b:5a49:3827')}/128`
 			]);
 		});
 
 		it('should change only the column that was clicked', async () => {
 			const bound = mount();
 			await userEvent.click(screen.getByTestId('source-pin-check-1-1'));
-			expect(bound.pinNetworks).not.toContain(`${v6('14b0:7c4:dee6:e190')}/128`);
-			expect(bound.retrievalNetworks).toContain(`${v6('14b0:7c4:dee6:e190')}/128`);
+			expect(bound.pinNetworks).not.toContain(`${v6('9e8d:7c6b:5a49:3827')}/128`);
+			expect(bound.retrievalNetworks).toContain(`${v6('9e8d:7c6b:5a49:3827')}/128`);
 		});
 
 		it('should name the address and column on each checkbox', () => {
@@ -254,11 +257,11 @@ describe('SourceAddressTable', () => {
 			const bound = mount({
 				pin: pinColumn({ policy: policy({ default_prefix_ipv4: 28, default_prefix_ipv6: 64 }) })
 			});
-			expect(bound.pinNetworks).toEqual(['10.0.10.0/28', '2600:4040:2ce9:e010::/64']);
+			expect(bound.pinNetworks).toEqual(['10.0.10.0/28', '2001:db8:4f2a:10::/64']);
 		});
 
 		it('should explain a host outside the allowed networks', () => {
-			mount({ pin: pinColumn({ policy: policy({ allowed_networks: ['2600:4040::/32'] }) }) });
+			mount({ pin: pinColumn({ policy: policy({ allowed_networks: ['2001:db8::/32'] }) }) });
 			expect(screen.getByTestId('source-pin-note-0-0')).toHaveTextContent(
 				'Pin: Outside the networks this server allows.'
 			);
@@ -269,17 +272,13 @@ describe('SourceAddressTable', () => {
 		it('should send the subnet instead of its hosts', async () => {
 			const bound = mount();
 			await wholePin(1);
-			expect(bound.pinNetworks).toEqual([
-				'10.0.10.2/32',
-				'10.0.10.7/32',
-				'2600:4040:2ce9:e010::/64'
-			]);
+			expect(bound.pinNetworks).toEqual(['10.0.10.2/32', '10.0.10.7/32', '2001:db8:4f2a:10::/64']);
 		});
 
 		it('should leave the other column alone', async () => {
 			const bound = mount();
 			await wholePin(1);
-			expect(bound.retrievalNetworks).toContain(`${v6('14b0:7c4:dee6:e190')}/128`);
+			expect(bound.retrievalNetworks).toContain(`${v6('9e8d:7c6b:5a49:3827')}/128`);
 		});
 
 		it('should offer no subnet for a lone unreported address', () => {
@@ -290,8 +289,20 @@ describe('SourceAddressTable', () => {
 		it('should prefill the subnet clamped to the ceiling', async () => {
 			mount({
 				candidates: [
-					{ address: '172.16.8.20', link: '172.16.8.20/16', observed: false, family: 4 },
-					{ address: '172.16.8.21', link: '172.16.8.21/16', observed: false, family: 4 }
+					{
+						address: '172.16.8.20',
+						link: '172.16.8.20/16',
+						observed: false,
+						temporary: false,
+						family: 4
+					},
+					{
+						address: '172.16.8.21',
+						link: '172.16.8.21/16',
+						observed: false,
+						temporary: false,
+						family: 4
+					}
 				]
 			});
 			await wholePin(0);
@@ -333,6 +344,61 @@ describe('SourceAddressTable', () => {
 			await wholePin(0);
 			await userEvent.click(screen.getByTestId('source-pin-whole-0'));
 			expect(bound.pinNetworks).toContain('10.0.10.7/32');
+		});
+	});
+
+	// A privacy host holds one stable address per link and a rotating one it
+	// sends from; the second is what the server saw.
+	describe('rotating addresses', () => {
+		const rotating: SourceCandidate[] = [
+			{
+				address: '10.0.10.7',
+				link: '10.0.10.7/24',
+				observed: false,
+				temporary: false,
+				family: 4
+			},
+			{
+				address: v6('1c2d:3e4f:5a6b:7c8d'),
+				link: `${v6('1c2d:3e4f:5a6b:7c8d')}/64`,
+				observed: false,
+				temporary: false,
+				family: 6
+			},
+			{
+				address: v6('a1b2:c3d4:e5f6:789a'),
+				link: `${v6('a1b2:c3d4:e5f6:789a')}/64`,
+				observed: true,
+				temporary: true,
+				family: 6
+			}
+		];
+
+		it('should mark a temporary address as rotating', () => {
+			mount({ candidates: rotating });
+			expect(screen.getByTestId('source-rotating-1-1')).toHaveTextContent('rotating');
+			expect(screen.queryByTestId('source-rotating-1-0')).not.toBeInTheDocument();
+		});
+
+		it('should warn on a link that holds one, and point to the whole subnet', () => {
+			mount({ candidates: rotating });
+			expect(screen.getByTestId('source-rotating-note-1')).toHaveTextContent(
+				/change within a day.*whole subnet/
+			);
+			expect(screen.queryByTestId('source-rotating-note-0')).not.toBeInTheDocument();
+		});
+
+		// With max_expansion at the host, there is no subnet to point to.
+		it('should not point to the whole subnet when no column can widen', () => {
+			const host = policy({ max_expansion_ipv6: 128 });
+			mount({
+				candidates: rotating,
+				pin: pinColumn({ policy: host }),
+				retrieval: lockColumn({ policy: host })
+			});
+			const note = screen.getByTestId('source-rotating-note-1');
+			expect(note).toHaveTextContent('change within a day');
+			expect(note).not.toHaveTextContent('whole subnet');
 		});
 	});
 

@@ -246,8 +246,8 @@ the client IP at create time) -- where the certificate will be *used*. Not the
 approver's browser address, which is a different machine on a different
 network.
 
-The client-supplied `source_addresses` in a request is unverified and never
-feeds policy.
+The client-supplied `source_addresses` and `temporary_source_addresses` in a
+request are unverified and never feed policy.
 
 :::danger[Footgun]
 Behind a reverse proxy with

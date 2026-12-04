@@ -360,10 +360,11 @@ func newServiceEnrollmentResponse(e service.ServiceEnrollment) webtypes.ServiceE
 // shape, normalizing nil slices to empty ones.
 func newCertificateOptionsResponse(o service.RequestedOptions) webtypes.CertificateOptionsResponse {
 	return webtypes.CertificateOptionsResponse{
-		Extensions:      orEmpty(o.Extensions),
-		ForceCommand:    o.ForceCommand,
-		SourceAddresses: o.SourceAddresses,
-		NoTouchRequired: o.NoTouchRequired,
+		Extensions:               orEmpty(o.Extensions),
+		ForceCommand:             o.ForceCommand,
+		SourceAddresses:          o.SourceAddresses,
+		TemporarySourceAddresses: o.TemporarySourceAddresses,
+		NoTouchRequired:          o.NoTouchRequired,
 	}
 }
 

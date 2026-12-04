@@ -74,6 +74,12 @@ type RequestedOptions struct {
 	// input; server config is the ceiling on what's actually granted.
 	SourceAddresses []string `json:"source_addresses,omitempty"`
 
+	// TemporarySourceAddresses are the client's IPv6 temporary (privacy)
+	// addresses, reported apart from SourceAddresses because they rotate.
+	// Candidates for an approver's source-address selection like
+	// SourceAddresses, never granted on their own.
+	TemporarySourceAddresses []string `json:"temporary_source_addresses,omitempty"`
+
 	// NoTouchRequired requests the OpenSSH "no-touch-required" extension. Only
 	// meaningful for service enrollment of a hardware-backed sk- key (see
 	// https://mnestor.github.io/ssoossh/internals/invariants/) — ignored for

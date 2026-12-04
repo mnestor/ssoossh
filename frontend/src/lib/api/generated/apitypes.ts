@@ -161,6 +161,14 @@ export interface RequestedOptions {
 	 */
 	source_addresses?: string[];
 	/**
+	 * TemporarySourceAddresses are the caller's IPv6 temporary (privacy)
+	 * addresses, in the same forms, kept apart from SourceAddresses because
+	 * the OS replaces them within about a day. The approval page offers
+	 * them unchecked, marked as rotating. Deprecated addresses are sent in
+	 * neither list. Optional: a caller that cannot tell sends none.
+	 */
+	temporary_source_addresses?: string[];
+	/**
 	 * NoTouchRequired requests the OpenSSH "no-touch-required" extension.
 	 * Only meaningful for service enrollment of a hardware-backed sk- key.
 	 */

@@ -363,6 +363,17 @@ components:
             type: string
           type: array
           uniqueItems: false
+        temporary_source_addresses:
+          description: |-
+            TemporarySourceAddresses are the caller's IPv6 temporary (privacy)
+            addresses, in the same forms, kept apart from SourceAddresses because
+            the OS replaces them within about a day. The approval page offers
+            them unchecked, marked as rotating. Deprecated addresses are sent in
+            neither list. Optional: a caller that cannot tell sends none.
+          items:
+            type: string
+          type: array
+          uniqueItems: false
       type: object
     apitypes.RetrieveRequestBody:
       properties:
@@ -1860,6 +1871,14 @@ components:
         no_touch_required:
           type: boolean
         source_addresses:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        temporary_source_addresses:
+          description: |-
+            TemporarySourceAddresses are the host's rotating IPv6 addresses, on
+            the requested side only; the page offers them unchecked.
           items:
             type: string
           type: array
