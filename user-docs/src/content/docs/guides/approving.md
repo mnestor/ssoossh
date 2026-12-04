@@ -186,7 +186,9 @@ A checked address is sent as its own host network (`/32` or `/128`) unless the
 deployment's `default_prefix` widens it. A row group's **whole subnet** checkbox
 sends the subnet instead, with an editable CIDR, which is the fix for a group
 marked rotating. The widest network you can pick is set by `max_expansion`,
-and `allowed_networks` can narrow it further. A long group shows three addresses
+and `allowed_networks` can narrow it further. When `max_expansion` is a single
+host (`/32` or `/128`), or `default_prefix` already sends the whole subnet,
+there is no checkbox. A long group shows three addresses
 and the one seen here until you press its **Show N more** button.
 
 Under the table, each column says how many networks it will send, or what an
