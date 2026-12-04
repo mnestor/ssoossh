@@ -269,6 +269,25 @@ describe('SourceAddressTable', () => {
 	});
 
 	describe('whole subnet', () => {
+		// #325: with the ceiling at a single host, the row's subnet is just its
+		// first address, so offering it would send one host as a "subnet".
+		it.each([
+			{ family: 'IPv6', group: 1, ceiling: { max_expansion_ipv6: 128 } },
+			{ family: 'IPv4', group: 0, ceiling: { max_expansion_ipv4: 32 } }
+		])('should not offer the whole subnet at an $family host ceiling', ({ group, ceiling }) => {
+			mount({
+				pin: pinColumn({ policy: policy(ceiling) }),
+				retrieval: lockColumn({ policy: policy(ceiling) })
+			});
+			expect(screen.queryByTestId(`source-pin-whole-${group}`)).not.toBeInTheDocument();
+			expect(screen.queryByTestId(`source-retrieval-whole-${group}`)).not.toBeInTheDocument();
+		});
+
+		it('should offer the whole subnet when the ceiling is wider than a host', () => {
+			mount({ pin: pinColumn({ policy: policy({ max_expansion_ipv6: 120 }) }) });
+			expect(screen.getByTestId('source-pin-whole-1')).toBeInTheDocument();
+		});
+
 		it('should send the subnet instead of its hosts', async () => {
 			const bound = mount();
 			await wholePin(1);

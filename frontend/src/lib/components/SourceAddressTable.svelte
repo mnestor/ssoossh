@@ -95,24 +95,30 @@
 	});
 	let expanded = $state<boolean[]>(rows.map(() => false));
 
-	/** canWiden reports whether an axis's subnet for a row is wider than its hosts. */
-	const canWiden = (cell: AxisRow) => cell.values.some((v) => v !== cell.value);
+	/** widerThanHost reports whether a network covers more than one address. */
+	function widerThanHost(value: string): boolean {
+		const net = parseNetwork(value);
+		return net !== null && net.bits < (net.family === 4 ? 32 : 128);
+	}
+
+	/**
+	 * canWiden reports whether an axis's subnet for a row is worth offering:
+	 * wider than the hosts' own networks, and wider than one host. With the
+	 * ceiling at a single host the subnet is only the first address, which
+	 * the row's checkboxes already offer.
+	 */
+	const canWiden = (cell: AxisRow) =>
+		cell.values.some((v) => v !== cell.value) && widerThanHost(cell.value);
 
 	/** rotates reports whether a row group holds an address that rotates. */
 	const rotates = (row: SourceRow) => row.members.some((m) => m.temporary);
 
 	/**
 	 * offersSubnet reports whether any column's subnet for a row covers more
-	 * than one host, so pointing to it can help. canWiden alone is not
-	 * enough: with the ceiling at a single host, the subnet is just one
-	 * address.
+	 * than one host, so pointing to it can help.
 	 */
-	function offersSubnet(r: number): boolean {
-		return columns.some(({ axis }) => {
-			const net = parseNetwork(cells[axis][r].value);
-			return net !== null && net.bits < (net.family === 4 ? 32 : 128);
-		});
-	}
+	const offersSubnet = (r: number) =>
+		columns.some(({ axis }) => widerThanHost(cells[axis][r].value));
 
 	/** wholeError is why the server would refuse an axis's subnet for a row, or null. */
 	function wholeError(axis: Axis, column: SourceAddressColumn, r: number): string | null {
