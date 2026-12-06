@@ -11,12 +11,12 @@
     "build:a11y": "npm run build && npm run a11y"
   },
   "dependencies": {
-    "@astrojs/starlight": "0.43.1",
+    "@astrojs/starlight": "0.43.2",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/ibm-plex-sans": "^5.3.0",
     "astro": "7.4.13",
-    "astro-mermaid": "^2.2.0",
-    "mermaid": "^12.3.0",
+    "astro-mermaid": "^2.2.1",
+    "mermaid": "^12.4.0",
     "starlight-openapi": "^0.27.1"
   },
   "overrides": {
