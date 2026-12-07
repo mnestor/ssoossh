@@ -19,7 +19,7 @@ set -euo pipefail
 # Keep this pin in step with the semgrep job's `image:` in
 # .github/workflows/security.yaml -- this target exists to reproduce that job
 # exactly, and two different pins would make a local pass meaningless.
-IMAGE="${SEMGREP_IMAGE:-semgrep/semgrep:1.186.0}"
+IMAGE="${SEMGREP_IMAGE:-semgrep/semgrep:1.187.0}"
 if [[ $# -gt 0 ]]; then
     ROOTS=("$@")
 else
