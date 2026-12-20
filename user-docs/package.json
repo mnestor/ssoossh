@@ -11,13 +11,13 @@
     "build:a11y": "npm run build && npm run a11y"
   },
   "dependencies": {
-    "@astrojs/starlight": "0.43.2",
-    "@fontsource/ibm-plex-mono": "^5.3.0",
-    "@fontsource/ibm-plex-sans": "^5.3.0",
-    "astro": "7.4.13",
-    "astro-mermaid": "^2.2.1",
-    "mermaid": "^12.4.0",
-    "starlight-openapi": "^0.27.1"
+    "@astrojs/starlight": "0.43.3",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "astro": "7.5.1",
+    "astro-mermaid": "^2.2.2",
+    "mermaid": "^12.4.1",
+    "starlight-openapi": "^0.27.2"
   },
   "overrides": {
     "form-data": "^4.0.6",
@@ -28,6 +28,6 @@
   },
   "devDependencies": {
     "axe-core": "^4.14.1",
-    "jsdom": "^31.0.1"
+    "jsdom": "^31.2.0"
   }
 }
